@@ -659,8 +659,10 @@ public partial class MainWindow : Window
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var state = await _client.EvaluateAsync(
                 "(() => { const s=document.getElementById('ocx-style');" +
+                " const w=document.getElementById('ocx-wall-style');" +
                 " return s && document.documentElement.dataset.ocx==='1'" +
                 " && document.documentElement.dataset.ocxWallpaper==='" + wantWallpaper + "'" +
+                " && ('" + wantWallpaper + "'!=='1' || !!w)" +
                 " && s.textContent.length>20 ? 'ok' : 'missing'; })()",
                 cts.Token);
 

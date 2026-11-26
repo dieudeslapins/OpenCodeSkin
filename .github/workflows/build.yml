@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Compilation
+        run: dotnet build src/OpenCodeSkin/OpenCodeSkin.csproj -c Release
+
+      - name: Publication
+        run: >
+          dotnet publish src/OpenCodeSkin/OpenCodeSkin.csproj -c Release
+          -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodeSkin-win-x64
+          path: dist/OpenCodeSkin.exe
+          if-no-files-found: error

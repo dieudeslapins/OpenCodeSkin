@@ -341,7 +341,7 @@ public sealed class PreviewControl : FrameworkElement
 
         var brush = new ImageBrush(source)
         {
-            Stretch = Stretch.UniformToFill,
+            Stretch = Stretch.Fill,
             AlignmentX = AlignmentX.Center,
             AlignmentY = AlignmentY.Center,
         };

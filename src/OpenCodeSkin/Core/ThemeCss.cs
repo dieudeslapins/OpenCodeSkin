@@ -773,14 +773,15 @@ public static class ThemeCss
             return " animation: " + core + (kb is null ? "" : ", " + kb) + ";";
         }
 
-        void Layer(string selector, string uri)
+        void Layer(string selector, string uri, int z)
         {
             sb.Append(selector).Append(" { content: \"\" !important; position: fixed !important;")
-              .Append(" inset: ").Append(inset).Append(" !important; z-index: -1 !important;")
+              .Append(" inset: ").Append(inset).Append(" !important; z-index: ").Append(z).Append(" !important;")
               .Append(" pointer-events: none !important;")
               .Append(" background-image: linear-gradient(").Append(scrim).Append(", ")
               .Append(scrim).Append("), url(\"").Append(uri).Append("\") !important;")
-              .Append(" background-size: cover !important; background-position: center center !important;")
+              // « 100% 100% » étire l'image pour remplir l'écran sans la recadrer.
+              .Append(" background-size: 100% 100% !important; background-position: center center !important;")
               .Append(" background-repeat: no-repeat !important;")
               .Append(" transform-origin: center center;")
               .Append(" will-change: opacity, transform, scale;")
@@ -789,10 +790,12 @@ public static class ThemeCss
 
         sb.Append("/* OpenCode Skin — couches du fond d'écran */\n");
 
-        if (hasPrev) Layer("html::after", wallpaper.PreviousDataUri!);
+        // ::after (ancienne image) reste SOUS ::before (nouvelle image) :
+        // c'est la nouvelle couche qui s'anime par-dessus l'ancienne.
+        if (hasPrev) Layer("html::after", wallpaper.PreviousDataUri!, -2);
         else sb.Append("html::after { content: none !important; }\n");
 
-        Layer("html::before", wallpaper.DataUri);
+        Layer("html::before", wallpaper.DataUri, -1);
 
         switch (effect)
         {

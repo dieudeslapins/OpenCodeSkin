@@ -9,7 +9,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 
 - **Aperçu en direct** d'une fenêtre OpenCode miniature qui réagit à chaque réglage.
 - **Couleurs** : fond, panneaux, texte, accent, bordures.
-- **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux.
+- **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux. L'image est **étirée pour remplir tout l'écran**, sans recadrage.
 - **Typographie** : police d'interface, police du code, taille du texte.
 - **Arrondis** des coins.
 - **Palettes de code** : automatique (dérivée de l'accent), GitHub, Nord, Dracula, Tokyo Night.

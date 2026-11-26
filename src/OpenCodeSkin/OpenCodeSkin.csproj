@@ -10,7 +10,7 @@
     <AssemblyName>OpenCodeSkin</AssemblyName>
     <RootNamespace>OpenCodeSkin</RootNamespace>
     <ApplicationIcon></ApplicationIcon>
-    <Version>1.5.2</Version>
+    <Version>1.5.3</Version>
     <SatelliteResourceLanguages>fr;en</SatelliteResourceLanguages>
   </PropertyGroup>
 

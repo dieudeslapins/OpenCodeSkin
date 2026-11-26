@@ -233,12 +233,12 @@ public static class ComposerChan
     }
 
     private const string Css =
-        // Le personnage est accroché au parent du composer : il flotte juste
-        // au-dessus de la zone de saisie (donc plus grand que la barre sans
-        // être rogné par son overflow, et sans padding qui rétrécit le texte).
-        "#ocx-chan{position:absolute;right:16px;bottom:calc(100% + 4px);z-index:30;" +
+        // Le personnage est accroché au parent du composer : il repose sur le
+        // haut de la barre de saisie (léger chevauchement) sans être rogné par
+        // son overflow, et sans padding qui rétrécit le texte.
+        "#ocx-chan{position:absolute;right:16px;bottom:calc(100% - 14px);z-index:30;" +
         "display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;" +
-        "width:96px;height:96px;transition:width .18s ease,height .18s ease;}" +
+        "width:128px;height:128px;transition:width .18s ease,height .18s ease;}" +
         "#ocx-chan>img{width:100%;height:100%;object-fit:contain;display:block;" +
         "pointer-events:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}" +
         "#ocx-chan>#ocx-chan-close{position:absolute;top:0;right:0;width:18px;height:18px;" +
@@ -305,9 +305,15 @@ public static class ComposerChan
 
   const isWorking = () => {
     const b = document.querySelector('button[data-action="composer-submit"]');
-    const label = b ? (b.getAttribute('aria-label') || '') : '';
+    if (!b) return false;
+    const label = b.getAttribute('aria-label') || '';
     if (/arr[êe]t|stop|abort|cancel/i.test(label)) return true;
-    return !!document.getElementById('opencode-v2-icon-stop');
+    if (/envoy|send|envoi/i.test(label)) return false;
+    // Le sprite d'icônes contient toujours #opencode-v2-icon-stop : il faut
+    // regarder l'icône réellement utilisée par le bouton d'envoi.
+    const use = b.querySelector('use');
+    const href = use ? (use.getAttribute('href') || use.getAttribute('xlink:href') || '') : '';
+    return /stop/i.test(href);
   };
 
   let root = null;
@@ -358,7 +364,7 @@ public static class ComposerChan
 
     const text = (editor.innerText || '').replace(/\s+$/, '');
     const lines = Math.max(1, text ? text.split('\n').length : 1);
-    const size = Math.max(96, Math.min(150, Math.round(96 + (lines - 1) * 18)));
+    const size = Math.max(128, Math.min(192, Math.round(128 + (lines - 1) * 20)));
     root.style.width = size + 'px';
     root.style.height = size + 'px';
   };

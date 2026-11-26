@@ -10,6 +10,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Aperçu en direct** d'une fenêtre OpenCode miniature qui réagit à chaque réglage.
 - **Couleurs** : fond, panneaux, texte, accent, bordures.
 - **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux. L'image est **étirée pour remplir tout l'écran**, sans recadrage.
+- **Personnage animé** dans la barre de saisie : suit le modèle choisi (DeepSeek, GLM, Big Pickel), change d'animation quand OpenCode travaille, s'adapte au nombre de lignes et peut être retiré.
 - **Typographie** : police d'interface, police du code, taille du texte.
 - **Arrondis** des coins.
 - **Palettes de code** : automatique (dérivée de l'accent), GitHub, Nord, Dracula, Tokyo Night.
@@ -62,13 +63,24 @@ Chaque changement d'image peut être animé. Le réglage **« Transition entre l
 | **Fondu enchaîné** (défaut) | l'ancienne image s'efface pendant que la nouvelle apparaît |
 | **Fondu au noir** | l'ancienne image s'assombrit jusqu'au fond, puis la nouvelle émerge |
 | **Zoom avant** | la nouvelle image arrive légèrement agrandie et se stabilise |
-| **Glissement latéral** | la nouvelle image glisse depuis la droite, l'ancienne recule |
+| **Glissement latéral** | la nouvelle image glisse par-dessus l'ancienne, qui reste en place |
 | **Coupe franche** | changement instantané, sans animation |
 | **Aléatoire à chaque image** | un effet est tiré pour chaque nouvelle image |
 
 La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle).
 
-Le fondu est rendu par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours.
+Le fondu est rendu par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours. De même, un changement de réglage pendant une transition ne réécrit plus les couches : l'animation va jusqu'au bout de la durée choisie.
+
+## Personnage dans la barre de saisie
+
+Un petit personnage animé s'affiche à droite de la barre de saisie d'OpenCode :
+
+- il utilise l'animation **idle** au repos et l'animation **working** pendant qu'OpenCode travaille (bouton « Arrêter ») ;
+- en mode **Automatique**, il suit le modèle sélectionné dans OpenCode : **DeepSeek**, **GLM** ou **Big Pickel** ;
+- sa taille suit le nombre de lignes de ta demande : 44 px pour une ligne, puis +20 px par ligne, jusqu'à 160 px ;
+- survole-le et clique sur le **×** pour le retirer, ou décoche **« Afficher un personnage quand j'écris »** dans les réglages pour le désactiver complètement.
+
+Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin.
 
 ## Mises à jour d'OpenCode
 
@@ -134,6 +146,7 @@ src/OpenCodeSkin/
   Core/SkinConfig.cs      modèle de thème + pré-réglages + fond d'écran
   Core/ThemeCss.cs        génération du CSS (palette + tokens OpenCode + wallpaper)
   Core/WallpaperService.cs chargement/redimensionnement des images et data URI
+  Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
   Core/CdpClient.cs       client DevTools minimal

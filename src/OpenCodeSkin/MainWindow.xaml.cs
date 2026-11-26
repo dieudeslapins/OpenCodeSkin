@@ -52,6 +52,11 @@ public partial class MainWindow : Window
     private string? _wallpaperPreparedPath;
     private string? _wallpaperError;
     private string? _appliedWallpaperUri;
+    private double? _appliedWallDim;
+    private double? _appliedWallBlur;
+    private bool? _appliedWallKenBurns;
+    private bool _wallApplied;
+    private string? _chanKey;
 
     private bool _forceExit;
     private bool _trayHintShown;
@@ -169,6 +174,7 @@ public partial class MainWindow : Window
             PopulateFonts();
             BuildSyntaxCombo();
             PopulateWallpaperTransitions();
+            PopulateChanCharacters();
             ApplyConfigToUi();
             WireWallpaperUi();
 
@@ -225,9 +231,47 @@ public partial class MainWindow : Window
         }
         WallpaperTransitionSlider.Value = Math.Clamp(_config.WallpaperTransitionMs, 200, 4000);
         WallpaperKenBurnsToggle.IsChecked = _config.WallpaperKenBurns;
+        ChanToggle.IsChecked = _config.ChanEnabled;
+        var chan = ChanCharacters.Normalize(_config.ChanCharacter);
+        for (var i = 0; i < ChanCharacterCombo.Items.Count; i++)
+        {
+            if (ChanCharacterCombo.Items[i] is ComboBoxItem item &&
+                string.Equals(item.Tag as string, chan, StringComparison.Ordinal))
+            {
+                ChanCharacterCombo.SelectedIndex = i;
+                break;
+            }
+        }
         AutoEnableToggle.IsChecked = _config.AutoEnableInjection;
         AutoStartToggle.IsChecked = ShortcutManager.IsStartupEnabled;
         UpdateWallpaperLabels();
+        UpdateChanHint();
+    }
+
+    private void PopulateChanCharacters()
+    {
+        ChanCharacterCombo.Items.Clear();
+        foreach (var (value, label) in ChanCharacters.All)
+        {
+            ChanCharacterCombo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+        }
+    }
+
+    private void UpdateChanHint()
+    {
+        ChanOptions.Visibility = _config.ChanEnabled ? Visibility.Visible : Visibility.Collapsed;
+        var chan = ChanCharacters.Normalize(_config.ChanCharacter);
+        ChanHint.Text = chan switch
+        {
+            ChanCharacters.Auto =>
+                "Le personnage suit le modèle sélectionné dans OpenCode (DeepSeek, GLM, Big Pickel). " +
+                "Survole-le puis clique sur × pour le retirer.",
+            ChanCharacters.None =>
+                "Aucun personnage ne sera affiché.",
+            _ =>
+                ChanCharacters.Label(chan) + " — il change d'animation quand OpenCode travaille. " +
+                "Survole-le puis clique sur × pour le retirer.",
+        };
     }
 
     private void PopulateWallpaperTransitions()
@@ -304,6 +348,21 @@ public partial class MainWindow : Window
         {
             if (!_ready) return;
             _config.WallpaperKenBurns = WallpaperKenBurnsToggle.IsChecked == true;
+        };
+        ChanToggle.Click += (_, _) =>
+        {
+            if (!_ready) return;
+            _config.ChanEnabled = ChanToggle.IsChecked == true;
+            UpdateChanHint();
+        };
+        ChanCharacterCombo.SelectionChanged += (_, _) =>
+        {
+            if (!_ready) return;
+            if (ChanCharacterCombo.SelectedItem is ComboBoxItem item && item.Tag is string value)
+            {
+                _config.ChanCharacter = ChanCharacters.Normalize(value);
+                UpdateChanHint();
+            }
         };
         WallpaperDimSlider.ValueChanged += (_, _) =>
         {
@@ -724,6 +783,11 @@ public partial class MainWindow : Window
         try
         {
             var wantWallpaper = _config.WallpaperEnabled && _wallpaperDataUri != null ? "1" : "0";
+            var chanKey = ComposerChan.Key(_config);
+            var chanCheck = chanKey == "off"
+                ? ""
+                : " && (window.__ocxChan && window.__ocxChan.key===" +
+                  JsonSerializer.Serialize(chanKey) + ")";
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var state = await _client.EvaluateAsync(
                 "(() => { const s=document.getElementById('ocx-style');" +
@@ -731,12 +795,15 @@ public partial class MainWindow : Window
                 " return s && document.documentElement.dataset.ocx==='1'" +
                 " && document.documentElement.dataset.ocxWallpaper==='" + wantWallpaper + "'" +
                 " && ('" + wantWallpaper + "'!=='1' || !!w)" +
+                chanCheck +
                 " && s.textContent.length>20 ? 'ok' : 'missing'; })()",
                 cts.Token);
 
             if (!string.Equals(state, "ok", StringComparison.Ordinal))
             {
+                _chanKey = null;
                 await PushAsync(ThemeCss.Resolve(_config));
+                await PushChanAsync();
             }
         }
         catch
@@ -1182,6 +1249,7 @@ public partial class MainWindow : Window
 
         if (_client == null) return;
         await PushAsync(palette);
+        await PushChanAsync();
     }
 
     private async Task PushAsync(ResolvedPalette palette)
@@ -1193,11 +1261,22 @@ public partial class MainWindow : Window
             if (_client == null) return;
 
             WallpaperRender? wallpaper = null;
+            string? wallCss = null;
+            var keepWall = false;
             if (_config.WallpaperEnabled && _wallpaperDataUri != null)
             {
-                // La transition ne se joue que lorsque l'image change réellement ;
-                // sinon (réglage modifié, heartbeat) on réécrit les couches sans animation.
+                // La transition ne se joue que lorsque l'image change réellement.
                 var changed = !string.Equals(_appliedWallpaperUri, _wallpaperDataUri, StringComparison.Ordinal);
+
+                // Réglages visuels du fond : s'ils changent, on réécrit les couches
+                // (sans animation). Sinon on ne touche à RIEN : un push pendant une
+                // transition réécrivait le CSS et coupait l'animation au bout de
+                // quelques millisecondes, quelle que soit la durée choisie.
+                var visualChanged = changed
+                    || _appliedWallDim != _config.WallpaperDim
+                    || _appliedWallBlur != _config.WallpaperBlur
+                    || _appliedWallKenBurns != _config.WallpaperKenBurns;
+
                 wallpaper = new WallpaperRender(
                     _wallpaperDataUri,
                     changed ? _appliedWallpaperUri : null,
@@ -1207,14 +1286,56 @@ public partial class MainWindow : Window
                     changed ? _config.WallpaperTransition : WallpaperTransitions.Cut,
                     _config.WallpaperTransitionMs,
                     _config.WallpaperKenBurns);
+
+                if (visualChanged) wallCss = ThemeCss.BuildWallpaperCss(_config, wallpaper);
+                else keepWall = true;
+            }
+            else
+            {
+                // Fond désactivé : on ne retire le style que s'il existe déjà.
+                keepWall = !_wallApplied;
             }
 
             var css = ThemeCss.BuildCss(_config, wallpaper);
-            var wallCss = wallpaper is null ? null : ThemeCss.BuildWallpaperCss(_config, wallpaper);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            await _app!.ApplyAsync(_client, css, palette.Deep, wallCss, cts.Token);
+            await _app!.ApplyAsync(_client, css, palette.Deep, wallCss, cts.Token, keepWall, wallpaper is not null);
             _appliedWallpaperUri = wallpaper is null ? null : _wallpaperDataUri;
+            _appliedWallDim = wallpaper is null ? null : _config.WallpaperDim;
+            _appliedWallBlur = wallpaper is null ? null : _config.WallpaperBlur;
+            _appliedWallKenBurns = wallpaper is null ? null : _config.WallpaperKenBurns;
+            _wallApplied = wallpaper is not null;
             SetStatus(StatusKind.Ok, "Thème appliqué — " + _config.Name);
+        }
+        catch (Exception ex)
+        {
+            await DisposeClientAsync();
+            SetStatus(StatusKind.Warn, "Connexion perdue (" + ex.Message + ")");
+        }
+        finally
+        {
+            _pushLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Installe (ou retire) le personnage de la barre de saisie. Le script
+    /// embarque les GIF en data URI : il n'est envoyé que lorsque le personnage
+    /// change, jamais à chaque heartbeat.
+    /// </summary>
+    private async Task PushChanAsync()
+    {
+        if (_client == null) return;
+        await _pushLock.WaitAsync();
+        try
+        {
+            if (_client == null) return;
+            var key = ComposerChan.Key(_config);
+            if (string.Equals(key, _chanKey, StringComparison.Ordinal)) return;
+
+            var script = ComposerChan.BuildScript(_config);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await _client.EvaluateAsync(script, cts.Token);
+            _chanKey = key;
         }
         catch (Exception ex)
         {
@@ -1254,6 +1375,11 @@ public partial class MainWindow : Window
         await DisposeClientAsync();
         _client = client;
         _appliedWallpaperUri = null;
+        _appliedWallDim = null;
+        _appliedWallBlur = null;
+        _appliedWallKenBurns = null;
+        _wallApplied = false;
+        _chanKey = null;
         _client.Disconnected += () =>
         {
             if (ReferenceEquals(_client, client)) _client = null;
@@ -1261,6 +1387,7 @@ public partial class MainWindow : Window
         };
         await PrepareWallpaperAsync();
         await PushAsync(ThemeCss.Resolve(_config));
+        await PushChanAsync();
         SetStatus(StatusKind.Ok, "Connecté — thème appliqué");
     }
 

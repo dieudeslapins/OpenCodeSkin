@@ -39,6 +39,8 @@ public sealed class SkinConfig : INotifyPropertyChanged
     private double _wallpaperDim = 0.45;
     private double _wallpaperPanelOpacity = 0.88;
     private double _wallpaperBlur;
+    private bool _chanEnabled = true;
+    private string _chanCharacter = ChanCharacters.Auto;
     private bool _autoEnableInjection = true;
     private bool _autoStart = true;
 
@@ -110,6 +112,18 @@ public sealed class SkinConfig : INotifyPropertyChanged
     /// <summary>Flou du fond d'écran en pixels.</summary>
     public double WallpaperBlur { get => _wallpaperBlur; set => Set(ref _wallpaperBlur, value); }
 
+    // ---- personnage de la barre de saisie ----
+
+    /// <summary>Affiche un personnage animé dans la barre de saisie d'OpenCode.</summary>
+    public bool ChanEnabled { get => _chanEnabled; set => Set(ref _chanEnabled, value); }
+
+    /// <summary>Personnage affiché (voir <see cref="ChanCharacters"/>).</summary>
+    public string ChanCharacter
+    {
+        get => _chanCharacter;
+        set => Set(ref _chanCharacter, ChanCharacters.Normalize(value));
+    }
+
     /// <summary>Prépare automatiquement OpenCode (patch app.asar) quand il est fermé.</summary>
     public bool AutoEnableInjection { get => _autoEnableInjection; set => Set(ref _autoEnableInjection, value); }
 
@@ -166,6 +180,7 @@ public sealed class SkinConfig : INotifyPropertyChanged
         WallpaperDim = WallpaperDim, WallpaperPanelOpacity = WallpaperPanelOpacity,
         WallpaperBlur = WallpaperBlur, AutoEnableInjection = AutoEnableInjection,
         AutoStart = AutoStart,
+        ChanEnabled = ChanEnabled, ChanCharacter = ChanCharacter,
     };
 
     public void CopyFrom(SkinConfig other)
@@ -195,6 +210,8 @@ public sealed class SkinConfig : INotifyPropertyChanged
         _wallpaperDim = other.WallpaperDim;
         _wallpaperPanelOpacity = other.WallpaperPanelOpacity;
         _wallpaperBlur = other.WallpaperBlur;
+        _chanEnabled = other.ChanEnabled;
+        _chanCharacter = other.ChanCharacter;
         _autoEnableInjection = other.AutoEnableInjection;
         _autoStart = other.AutoStart;
         NotifyAll();

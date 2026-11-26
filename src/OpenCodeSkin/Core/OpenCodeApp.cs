@@ -812,37 +812,43 @@ public sealed class OpenCodeApp
         return null;
     }
 
-    public static string BuildInjectionScript(string css, Rgb background, string? wallpaperCss = null)
+    public static string BuildInjectionScript(string css, Rgb background, string? wallpaperCss = null,
+        bool keepWallpaper = false, bool wallpaperActive = false)
     {
         var cssJson = JsonSerializer.Serialize(css);
         var wallJson = wallpaperCss is null ? "null" : JsonSerializer.Serialize(wallpaperCss);
         var bgJson = JsonSerializer.Serialize(background.Hex);
+        // keepWallpaper : ne touche pas au style des couches. Indispensable
+        // pendant une transition — sinon un push de config (curseur, heartbeat)
+        // réécrit le CSS et coupe l'animation au bout de quelques millisecondes.
+        var wallUpdate = keepWallpaper
+            ? ""
+            : "const wid='ocx-wall-style';" +
+              "const wall=" + wallJson + ";" +
+              "let w=document.getElementById(wid);" +
+              "if(wall===null){if(w)w.remove();}" +
+              "else{" +
+              "if(!w){w=document.createElement('style');w.id=wid;head.appendChild(w);}" +
+              "if(w.textContent!==wall)w.textContent=wall;" +
+              "}";
         return "(() => {" +
                "const head=document.head||document.documentElement;" +
                "const id='ocx-style';" +
                "let s=document.getElementById(id);" +
                "if(!s){s=document.createElement('style');s.id=id;head.appendChild(s);}" +
                "s.textContent=" + cssJson + ";" +
-               // Style séparé : n'est réécrit que si le fond change réellement,
-               // sinon l'animation de transition redémarrerait à chaque push.
-               "const wid='ocx-wall-style';" +
-               "const wall=" + wallJson + ";" +
-               "let w=document.getElementById(wid);" +
-               "if(wall===null){if(w)w.remove();}" +
-               "else{" +
-               "if(!w){w=document.createElement('style');w.id=wid;head.appendChild(w);}" +
-               "if(w.textContent!==wall)w.textContent=wall;" +
-               "}" +
+               wallUpdate +
                "document.documentElement.dataset.ocx='1';" +
-               "document.documentElement.dataset.ocxWallpaper=" + (wallpaperCss is null ? "'0'" : "'1'") + ";" +
+               "document.documentElement.dataset.ocxWallpaper=" + (wallpaperActive ? "'1'" : "'0'") + ";" +
                "document.documentElement.style.backgroundColor=" + bgJson + ";" +
                "document.documentElement.style.backgroundImage='none';" +
                "return 'ok:'+s.textContent.length;})()";
     }
 
     public Task<string?> ApplyAsync(CdpClient client, string css, Rgb background, string? wallpaperCss,
-        CancellationToken ct)
-        => client.EvaluateAsync(BuildInjectionScript(css, background, wallpaperCss), ct);
+        CancellationToken ct, bool keepWallpaper = false, bool wallpaperActive = false)
+        => client.EvaluateAsync(
+            BuildInjectionScript(css, background, wallpaperCss, keepWallpaper, wallpaperActive), ct);
 }
 
 public enum PatchState

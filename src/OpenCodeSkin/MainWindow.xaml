@@ -201,6 +201,19 @@
                             </Grid>
                         </StackPanel>
 
+                        <TextBlock Text="PERSONNAGE DE LA BARRE DE SAISIE" Style="{StaticResource SectionTitle}"
+                                   Margin="0,10,0,8" />
+                        <CheckBox x:Name="ChanToggle" Style="{StaticResource DarkCheck}"
+                                  Content="Afficher un personnage quand j'écris" />
+                        <StackPanel x:Name="ChanOptions">
+                            <TextBlock Text="Personnage" FontSize="11.5" Foreground="#a7adc2"
+                                       Margin="0,6,0,4" />
+                            <ComboBox x:Name="ChanCharacterCombo" Style="{StaticResource DarkCombo}"
+                                      Margin="0,0,0,6" />
+                            <TextBlock x:Name="ChanHint" FontSize="10.5" Foreground="#7d8298"
+                                       TextWrapping="Wrap" Margin="0,0,0,8" />
+                        </StackPanel>
+
                         <TextBlock Text="COULEURS" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
                         <StackPanel x:Name="ColorsPanel" />
 

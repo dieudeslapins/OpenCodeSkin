@@ -1,0 +1,146 @@
+# OpenCode Skin — injecteur d'apparence pour OpenCode Desktop
+
+Personnalise l'apparence d'**OpenCode Desktop** (police, couleurs, arrondis, couleurs du code)
+avec un aperçu en direct et une application à chaud, sans redémarrer l'application.
+
+![Aperçu de l'injecteur](docs/apercu.png)
+
+## Ce que ça fait
+
+- **Aperçu en direct** d'une fenêtre OpenCode miniature qui réagit à chaque réglage.
+- **Couleurs** : fond, panneaux, texte, accent, bordures.
+- **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux.
+- **Typographie** : police d'interface, police du code, taille du texte.
+- **Arrondis** des coins.
+- **Palettes de code** : automatique (dérivée de l'accent), GitHub, Nord, Dracula, Tokyo Night.
+- **11 pré-réglages** prêts à l'emploi (Nuit, Amoled, Nord, Dracula, Tokyo, Matrix, Rose Pine, Gruvbox, Clair, Papier, Brume).
+- **CSS personnalisé** pour les cas particuliers.
+- Le thème est **appliqué à chaud** dans OpenCode, sans redémarrage, dès que l'injecteur est connecté.
+- **Injection permanente** : reconnexion automatique, réinjection après rechargement d'OpenCode, préparation automatique de `app.asar` quand OpenCode est fermé.
+- **Lancement normal d'OpenCode** : une fois le mode injection activé, ouvrir OpenCode depuis son raccourci habituel suffit — le thème et le fond d'écran s'appliquent tout seuls.
+- **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
+- **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
+- **Raccourci « invisible »** (icône transparente) et **démarrage avec Windows** pour garder l'injection active.
+
+## Pré-requis
+
+- Windows 10/11.
+- OpenCode Desktop installé (`%LOCALAPPDATA%\Programs\ai.opencode.desktop`).
+- .NET 8 Desktop Runtime (déjà présent si OpenCode Desktop fonctionne sur ce PC).
+
+## Utilisation
+
+1. Lance **`Démarrer OpenCode Skin.bat`** (ou `dist\OpenCodeSkin.exe`).
+2. Si le bandeau *« Mode injection inactif »* apparaît, clique sur **« Activer le mode injection »**.
+   - OpenCode doit être fermé : l'injecteur le ferme lui-même.
+   - Une sauvegarde `app.asar.ocx-backup` est créée automatiquement.
+3. Après l'activation initiale, tu peux ouvrir OpenCode normalement depuis son raccourci. Tant que OpenCode Skin reste ouvert, il le détecte, établit la connexion automatiquement et applique le thème. Si OpenCode tournait déjà avant l'activation (donc sans le canal de debug), une notification te demande de le fermer et de le rouvrir ; le bouton **« Appliquer à OpenCode »** permet aussi de le relancer.
+4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct.
+5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images… »**, puis règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
+6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage.
+
+> OpenCode Skin doit rester ouvert (fenêtre ou zone de notification) pour surveiller les ouvertures d'OpenCode et appliquer le thème.
+
+## Injection permanente, raccourcis et démarrage
+
+- **Réinjection automatique** : toutes les 4 secondes, l'injecteur vérifie que le thème est toujours présent dans OpenCode. S'il a disparu (rechargement, navigation), il le réinjecte. Si la connexion tombe, il se reconnecte.
+- **Lancement habituel d'OpenCode** : une fois le mode injection préparé, l'injecteur déclare le canal de debug au niveau de Windows (`OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT`, sur un port local libre). Ouvrir OpenCode depuis son raccourci normal (menu Démarrer, Bureau, barre des tâches) suffit alors : la connexion se fait en quelques secondes et le thème s'applique, sans ouvrir le paramétrage. Si OpenCode était déjà ouvert avant l'activation, il suffit de le redémarrer une fois.
+- **Préparation automatique** : au démarrage, si OpenCode est fermé et n'est pas encore préparé, `app.asar` est patché sans intervention (case **« Préparer OpenCode automatiquement »**).
+- **Lancer avec Windows** : dès que l'injection permanente est active, un raccourci `OpenCode Skin` est ajouté au dossier Démarrage de Windows. L'application démarre alors en arrière-plan, dans la zone de notification : aucune fenêtre n'apparaît (pas même un flash noir). Décocher **« Lancer avec Windows (injection permanente) »** supprime le raccourci et empêche sa recréation.
+- **Raccourci invisible** : le bouton **« Créer le raccourci invisible (paramétrage) »** crée un raccourci sur le Bureau et dans le menu Démarrer, avec une **icône entièrement transparente**, qui ouvre le paramétrage (et réveille l'instance déjà lancée).
+- **Raccourci clavier global** : `Ctrl+Alt+O` rouvre le paramétrage même quand la fenêtre est masquée.
+- Pour quitter complètement : clic droit sur l'icône de notification → **Quitter**.
+
+> Le fond coloré d'OpenCode est automatiquement neutralisé quand un fond d'écran est actif, sinon il recouvrirait l'image. Les panneaux deviennent translucides selon le réglage **« Opacité des panneaux »**.
+
+## Diaporama et transitions
+
+Chaque changement d'image peut être animé. Le réglage **« Transition entre les images »** propose :
+
+| Effet | Rendu |
+|---|---|
+| **Fondu enchaîné** (défaut) | l'ancienne image s'efface pendant que la nouvelle apparaît |
+| **Fondu au noir** | l'ancienne image s'assombrit jusqu'au fond, puis la nouvelle émerge |
+| **Zoom avant** | la nouvelle image arrive légèrement agrandie et se stabilise |
+| **Glissement latéral** | la nouvelle image glisse depuis la droite, l'ancienne recule |
+| **Coupe franche** | changement instantané, sans animation |
+| **Aléatoire à chaque image** | un effet est tiré pour chaque nouvelle image |
+
+La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle).
+
+Le fondu est rendu par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours.
+
+## Mises à jour d'OpenCode
+
+L'injecteur neutralise durablement l'updater intégré d'OpenCode dans `app.asar` :
+
+- la vérification de mise à jour renvoie toujours « à jour » : aucune notification ni proposition d'installation ;
+- l'installation est refusée, même si elle est déclenchée manuellement ;
+- l'installateur déjà téléchargé (`%LOCALAPPDATA%\@opencodedesktop-updater`) est supprimé ;
+- une mise à jour déjà extraite par l'installateur (`%LOCALAPPDATA%\Programs\ai.opencode.desktop.update-*`) est supprimée aussi, pour qu'elle ne puisse jamais être appliquée.
+
+Le blocage est réappliqué automatiquement après une réinstallation, une réparation ou une mise à jour d'OpenCode, dès qu'OpenCode est fermé. Pour l'annuler, utilise **« Restaurer OpenCode d'origine »** : le fichier `app.asar.ocx-backup` d'origine est remis en place et les mises à jour redeviennent possibles.
+
+## Comment ça marche
+
+OpenCode Desktop est une application Electron. Deux mécanismes sont utilisés :
+
+1. **Déverrouillage du canal de debug** — la version stable d'OpenCode désactive le débogage
+   Chromium dans les builds packagés. L'injecteur modifie **un seul caractère logique** de
+   `resources\app.asar` (fonction `k()` du processus principal) pour le réactiver, en
+   conservant la taille du fichier. C'est réversible et sauvegardé.
+2. **Injection CSS** — l'injecteur se connecte au protocol DevTools (CDP) du renderer et
+   injecte une feuille de style qui redéfinit les variables de thème d'OpenCode
+   (`--v2-*`, `--background-*`, `--text-*`, `--syntax-*`, `--font-*`, `--radius-*`).
+   Pour un fond d'écran, l'image est encodée en `data:` URI et posée sur deux calques
+   (`html::before` / `html::after`) animés en CSS pour les transitions, tandis que les
+   surfaces colorées deviennent translucides.
+
+Aucun fichier de configuration d'OpenCode n'est modifié.
+
+## Désinstaller / restaurer
+
+- Dans l'injecteur : bouton **« Désactiver le mode injection »** → restaure `app.asar` d'origine (les mises à jour d'OpenCode redeviennent possibles).
+- Ou manuellement : ferme OpenCode, puis remplace
+  `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\app.asar`
+  par `app.asar.ocx-backup`.
+- Les réglages se trouvent dans `%APPDATA%\OpenCodeSkin\skin.json`.
+
+## Dépannage
+
+| Problème | Cause / solution |
+|---|---|
+| « Version d'OpenCode non reconnue » | La version d'OpenCode a changé et le motif du patch a bougé : l'injection ne peut pas être activée. |
+| Le thème ne s'applique pas | Vérifie que le mode injection a été activé et qu'OpenCode Skin est ouvert (fenêtre ou zone de notification). |
+| OpenCode ne s'applique pas au lancement normal | Ferme complètement OpenCode puis rouvre-le depuis son raccourci habituel. Si besoin, ouvre le paramétrage et clique sur **Appliquer à OpenCode**. |
+| Une notification demande de rouvrir OpenCode | L'instance ouverte date d'avant l'activation du canal de debug. Ferme-la complètement et rouvre-la : les lancements suivants seront détectés directement. |
+| Le fond d'écran n'apparaît pas | Vérifie que l'image est toujours accessible, que le diaporama n'est pas sur un fichier supprimé, et baisse l'opacité des panneaux ou le voile. |
+| Le fond d'écran est trop sombre / le texte illisible | Baisse le **voile de lisibilité** ou monte l'**opacité des panneaux**. |
+| Windows Defender / antivirus réagit | Le patch binaire d'`app.asar` peut être signalé ; le code source complet est dans `src/`. |
+| Le raccourci invisible ne s'ouvre pas | Vérifie que `OpenCodeSkin.exe` n'a pas été déplacé depuis la création du raccourci, puis recrée-le. |
+
+## Compiler depuis les sources
+
+```powershell
+dotnet build src\OpenCodeSkin\OpenCodeSkin.csproj -c Release
+dotnet publish src\OpenCodeSkin\OpenCodeSkin.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+```
+
+## Structure
+
+```
+src/OpenCodeSkin/
+  Core/ColorMath.cs       opérations couleur (HSL, mélanges, contraste)
+  Core/SkinConfig.cs      modèle de thème + pré-réglages + fond d'écran
+  Core/ThemeCss.cs        génération du CSS (palette + tokens OpenCode + wallpaper)
+  Core/WallpaperService.cs chargement/redimensionnement des images et data URI
+  Core/ShortcutManager.cs raccourcis Windows et icône transparente
+  Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
+  Core/CdpClient.cs       client DevTools minimal
+  Ui/PreviewControl.cs    rendu de l'aperçu (dessin vectoriel + fond d'écran)
+  Ui/ColorRow.cs          ligne de couleur (nuancier + hex)
+  MainWindow.xaml(.cs)    interface, diaporama, reconnexion, tray, hotkey
+dist/OpenCodeSkin.exe     version compilée
+```
+
+Projet non officiel, sans lien avec l'équipe OpenCode.

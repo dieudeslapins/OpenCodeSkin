@@ -1,0 +1,21 @@
+﻿# Sorties de compilation
+bin/
+obj/
+dist/
+publish/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+
+# Journaux et fichiers temporaires générés par l'injecteur
+crash.log
+shot-error.txt
+*.log
+
+# Système
+Thumbs.db
+desktop.ini
+.DS_Store

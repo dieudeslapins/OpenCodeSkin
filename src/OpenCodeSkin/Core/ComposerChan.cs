@@ -236,9 +236,9 @@ public static class ComposerChan
         // Le personnage est accroché au parent du composer : il repose sur le
         // haut de la barre de saisie (léger chevauchement) sans être rogné par
         // son overflow, et sans padding qui rétrécit le texte.
-        "#ocx-chan{position:absolute;right:16px;bottom:calc(100% - 14px);z-index:30;" +
+        "#ocx-chan{position:absolute;right:16px;bottom:calc(100% - 10px);z-index:30;" +
         "display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;" +
-        "width:128px;height:128px;transition:width .18s ease,height .18s ease;}" +
+        "width:192px;height:192px;transition:width .18s ease,height .18s ease;}" +
         "#ocx-chan>img{width:100%;height:100%;object-fit:contain;display:block;" +
         "pointer-events:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}" +
         "#ocx-chan>#ocx-chan-close{position:absolute;top:0;right:0;width:18px;height:18px;" +
@@ -364,7 +364,7 @@ public static class ComposerChan
 
     const text = (editor.innerText || '').replace(/\s+$/, '');
     const lines = Math.max(1, text ? text.split('\n').length : 1);
-    const size = Math.max(128, Math.min(192, Math.round(128 + (lines - 1) * 20)));
+    const size = Math.max(192, Math.min(288, Math.round(192 + (lines - 1) * 24)));
     root.style.width = size + 'px';
     root.style.height = size + 'px';
   };

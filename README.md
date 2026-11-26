@@ -73,11 +73,11 @@ Les transitions sont rendues par deux calques CSS superposés (`html::before` po
 
 ## Personnage dans la barre de saisie
 
-Un personnage animé est posé sur le haut de la barre de saisie d'OpenCode (il la chevauche légèrement et peut dépasser au-dessus sans être rogné) :
+Un personnage animé est posé sur le haut de la barre de saisie d'OpenCode (ses pieds reposent sur le bloc, il peut dépasser au-dessus sans être rogné) :
 
 - il utilise l'animation **idle** au repos et l'animation **working** pendant qu'OpenCode travaille (bouton « Arrêter ») ;
 - en mode **Automatique**, il suit le modèle sélectionné dans OpenCode : **DeepSeek**, **GLM** (y compris les modèles **BEAM**) ou **Big Pickel** ;
-- il est transparent (pas de cadre) et mesure 128 px, puis grandit de 20 px par ligne de ta demande, jusqu'à 192 px ;
+- il est transparent (pas de cadre) et mesure 192 px, puis grandit de 24 px par ligne de ta demande, jusqu'à 288 px ;
 - survole-le et clique sur le **×** pour le retirer, ou décoche **« Afficher un personnage quand j'écris »** dans les réglages pour le désactiver complètement.
 
 Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin. Une nouvelle version de l'application rafraîchit les GIF embarqués (les tiens sont donc à recopier après une mise à jour).

@@ -163,11 +163,11 @@ public partial class MainWindow : Window
             LoadConfig();
 
             _app = OpenCodeApp.Detect();
-            if (_app != null)
-            {
-                VersionText.Text = "OpenCode " +
-                    (FileVersionInfo.GetVersionInfo(_app.ExePath).FileVersion ?? "?");
-            }
+            var ownVersion = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
+            VersionText.Text = _app != null
+                ? "OpenCode " + (FileVersionInfo.GetVersionInfo(_app.ExePath).FileVersion ?? "?") +
+                  " · injecteur " + ownVersion
+                : "Injecteur " + ownVersion;
 
             BuildPresets();
             BuildColorRows();
@@ -1326,21 +1326,27 @@ public partial class MainWindow : Window
     {
         if (_client == null) return;
         await _pushLock.WaitAsync();
+        string? key = null;
         try
         {
             if (_client == null) return;
-            var key = ComposerChan.Key(_config);
+            key = ComposerChan.Key(_config);
             if (string.Equals(key, _chanKey, StringComparison.Ordinal)) return;
 
             var script = ComposerChan.BuildScript(_config);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            await _client.EvaluateAsync(script, cts.Token);
+            var result = await _client.EvaluateAsync(script, cts.Token);
             _chanKey = key;
+            if (result is null)
+            {
+                SetStatus(StatusKind.Warn, "Personnage : le script a été refusé par OpenCode");
+            }
         }
         catch (Exception ex)
         {
-            await DisposeClientAsync();
-            SetStatus(StatusKind.Warn, "Connexion perdue (" + ex.Message + ")");
+            // Le personnage est un bonus : une erreur ici ne doit pas couper le thème.
+            if (key is not null) _chanKey = key;
+            SetStatus(StatusKind.Warn, "Personnage non appliqué (" + ex.Message + ")");
         }
         finally
         {

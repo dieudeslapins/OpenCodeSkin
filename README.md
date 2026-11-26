@@ -63,24 +63,24 @@ Chaque changement d'image peut être animé. Le réglage **« Transition entre l
 | **Fondu enchaîné** (défaut) | l'ancienne image s'efface pendant que la nouvelle apparaît |
 | **Fondu au noir** | l'ancienne image s'assombrit jusqu'au fond, puis la nouvelle émerge |
 | **Zoom avant** | la nouvelle image arrive légèrement agrandie et se stabilise |
-| **Glissement latéral** | la nouvelle image glisse par-dessus l'ancienne, qui reste en place |
+| **Glissement latéral** | la nouvelle image glisse par-dessus l'ancienne, qui s'efface en sortant |
 | **Coupe franche** | changement instantané, sans animation |
 | **Aléatoire à chaque image** | un effet est tiré pour chaque nouvelle image |
 
 La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle).
 
-Le fondu est rendu par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours. De même, un changement de réglage pendant une transition ne réécrit plus les couches : l'animation va jusqu'au bout de la durée choisie.
+Les transitions sont rendues par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Chaque effet anime **les deux** calques : la nouvelle image entre pendant toute la durée, l'ancienne reste en place puis s'efface sur la fin. Le fondu reste donc visible quel que soit l'ordre de peinture réel des pseudo-éléments, et l'ancienne image finit toujours par disparaître. Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours. De même, un changement de réglage pendant une transition ne réécrit plus les couches : l'animation va jusqu'au bout de la durée choisie.
 
 ## Personnage dans la barre de saisie
 
-Un petit personnage animé s'affiche à droite de la barre de saisie d'OpenCode :
+Un personnage animé s'affiche juste au-dessus de la barre de saisie d'OpenCode, détaché d'elle (il peut dépasser de la barre sans être rogné) :
 
 - il utilise l'animation **idle** au repos et l'animation **working** pendant qu'OpenCode travaille (bouton « Arrêter ») ;
-- en mode **Automatique**, il suit le modèle sélectionné dans OpenCode : **DeepSeek**, **GLM** ou **Big Pickel** ;
-- sa taille suit le nombre de lignes de ta demande : 44 px pour une ligne, puis +20 px par ligne, jusqu'à 160 px ;
+- en mode **Automatique**, il suit le modèle sélectionné dans OpenCode : **DeepSeek**, **GLM** (y compris les modèles **BEAM**) ou **Big Pickel** ;
+- il est transparent (pas de cadre) et mesure 96 px, puis grandit de 18 px par ligne de ta demande, jusqu'à 150 px ;
 - survole-le et clique sur le **×** pour le retirer, ou décoche **« Afficher un personnage quand j'écris »** dans les réglages pour le désactiver complètement.
 
-Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin.
+Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin. Une nouvelle version de l'application rafraîchit les GIF embarqués (les tiens sont donc à recopier après une mise à jour).
 
 ## Mises à jour d'OpenCode
 

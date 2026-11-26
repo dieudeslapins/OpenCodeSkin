@@ -62,25 +62,44 @@ public static class ChanAssets
         {
             Directory.CreateDirectory(Folder);
             var assembly = typeof(ChanAssets).Assembly;
-            foreach (var resource in assembly.GetManifestResourceNames())
-            {
-                if (!resource.StartsWith(Prefix, StringComparison.Ordinal) ||
-                    !resource.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+            var resources = assembly.GetManifestResourceNames()
+                .Where(r => r.StartsWith(Prefix, StringComparison.Ordinal) &&
+                            r.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(r => r, StringComparer.Ordinal)
+                .ToArray();
+            if (resources.Length == 0) return;
 
-                var file = resource[Prefix.Length..];
-                var path = Path.Combine(Folder, file);
+            // Empreinte du jeu embarqué : quand les GIF changent (nouvelle
+            // version), les fichiers extraits sont rafraîchis. Entre deux
+            // versions, un fichier modifié par l'utilisateur est conservé.
+            var entries = new List<(string Resource, byte[] Bytes)>();
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(
+                System.Security.Cryptography.HashAlgorithmName.SHA256);
+            foreach (var resource in resources)
+            {
                 using var source = assembly.GetManifestResourceStream(resource);
                 if (source is null) continue;
-                // Un fichier déjà présent n'est jamais écrasé : tu peux remplacer
-                // les GIF par les tiens dans %APPDATA%\OpenCodeSkin\chan.
-                if (File.Exists(path)) continue;
-
-                using var target = File.Create(path);
-                source.CopyTo(target);
+                using var buffer = new MemoryStream();
+                source.CopyTo(buffer);
+                var bytes = buffer.ToArray();
+                hash.AppendData(System.Text.Encoding.UTF8.GetBytes(resource));
+                hash.AppendData(bytes);
+                entries.Add((resource, bytes));
             }
+
+            var token = Convert.ToHexString(hash.GetHashAndReset());
+            var stamp = Path.Combine(Folder, ".assets");
+            var current = File.Exists(stamp) ? File.ReadAllText(stamp).Trim() : "";
+            var refresh = !string.Equals(current, token, StringComparison.Ordinal);
+
+            foreach (var (resource, bytes) in entries)
+            {
+                var path = Path.Combine(Folder, resource[Prefix.Length..]);
+                if (!refresh && File.Exists(path)) continue;
+                File.WriteAllBytes(path, bytes);
+            }
+
+            if (refresh) File.WriteAllText(stamp, token);
         }
         catch
         {
@@ -131,12 +150,6 @@ public static class ChanAssets
 public static class ComposerChan
 {
     private sealed record GifPair(string Idle, string Working);
-
-    // Le script lit « idle » / « working » : les propriétés doivent être en camelCase.
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
 
     private const string RemoveScript =
         "(() => {" +
@@ -189,7 +202,7 @@ public static class ComposerChan
             foreach (var name in new[] { ChanCharacters.DeepSeek, ChanCharacters.Glm, ChanCharacters.BigPickel })
             {
                 var pair = Pair(all, name);
-                if (pair is not null) map[name] = pair;
+                if (pair is not null) map[name] = new { idle = pair.Idle, working = pair.Working };
             }
             if (map.Count == 0) return RemoveScript;
             assets = map;
@@ -198,15 +211,14 @@ public static class ComposerChan
         {
             var pair = Pair(all, character);
             if (pair is null) return RemoveScript;
-            assets = pair;
+            assets = new { idle = pair.Idle, working = pair.Working };
         }
 
         var key = Key(cfg);
         if (key == "off") return RemoveScript;
 
-        var payload = JsonSerializer.Serialize(
-            new { enabled = true, character, assets },
-            JsonOptions);
+        // Propriétés déjà en minuscules : le script lit « idle » / « working ».
+        var payload = JsonSerializer.Serialize(new { enabled = true, character, assets });
         return ScriptTemplate
             .Replace("__KEY__", JsonSerializer.Serialize(key))
             .Replace("__PAYLOAD__", payload)
@@ -221,14 +233,17 @@ public static class ComposerChan
     }
 
     private const string Css =
-        "#ocx-chan{position:absolute;right:10px;top:2px;z-index:30;display:flex;" +
-        "align-items:flex-start;justify-content:flex-end;pointer-events:none;" +
-        "width:44px;height:44px;transition:width .18s ease,height .18s ease;}" +
+        // Le personnage est accroché au parent du composer : il flotte juste
+        // au-dessus de la zone de saisie (donc plus grand que la barre sans
+        // être rogné par son overflow, et sans padding qui rétrécit le texte).
+        "#ocx-chan{position:absolute;right:16px;bottom:calc(100% + 4px);z-index:30;" +
+        "display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;" +
+        "width:96px;height:96px;transition:width .18s ease,height .18s ease;}" +
         "#ocx-chan>img{width:100%;height:100%;object-fit:contain;display:block;" +
-        "pointer-events:auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45));}" +
-        "#ocx-chan>#ocx-chan-close{position:absolute;top:0;right:0;width:16px;height:16px;" +
+        "pointer-events:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}" +
+        "#ocx-chan>#ocx-chan-close{position:absolute;top:0;right:0;width:18px;height:18px;" +
         "padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;" +
-        "font:12px/16px system-ui,sans-serif;text-align:center;cursor:pointer;opacity:0;" +
+        "font:13px/18px system-ui,sans-serif;text-align:center;cursor:pointer;opacity:0;" +
         "pointer-events:auto;transition:opacity .15s;z-index:1;}" +
         "#ocx-chan:hover>#ocx-chan-close{opacity:1;}";
 
@@ -275,7 +290,8 @@ public static class ComposerChan
   const pick = (text) => {
     if (CFG.character !== 'auto') return CFG.character;
     const t = (text || '').toLowerCase();
-    if (t.includes('glm') || t.includes('zhipu') || t.includes('chatglm')) return 'glm';
+    // BEAM est le même personnage que GLM (les GIF sont nommés « glm-chan »).
+    if (t.includes('glm') || t.includes('zhipu') || t.includes('chatglm') || t.includes('beam')) return 'glm';
     if (t.includes('pickel') || t.includes('pickle')) return 'bigpickel';
     return 'deepseek';
   };
@@ -297,12 +313,12 @@ public static class ComposerChan
   let root = null;
   let img = null;
 
-  const create = (form) => {
+  const create = (host) => {
     const el = document.createElement('div');
     el.id = ROOT_ID;
     el.innerHTML = '<img alt=""><button id="ocx-chan-close" type="button" ' +
       'aria-label="Retirer le personnage" title="Retirer le personnage">\u00d7</button>';
-    form.appendChild(el);
+    host.appendChild(el);
     el.querySelector('#ocx-chan-close').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -316,7 +332,10 @@ public static class ComposerChan
   const render = () => {
     const form = composer();
     if (!form) { if (root && root.isConnected) root.remove(); return; }
-    if (!root || !root.isConnected || root.parentElement !== form) create(form);
+    // Accroche au parent du composer : le personnage peut dépasser au-dessus
+    // de la barre sans être rogné par son overflow-clip.
+    const host = form.parentElement || form;
+    if (!root || !root.isConnected || root.parentElement !== host) create(host);
     if (window.__ocxChanHidden) { root.style.display = 'none'; return; }
     root.style.display = 'flex';
 
@@ -331,18 +350,17 @@ public static class ComposerChan
                    form.querySelector('[data-component="composer-scroll"]');
     if (!editor) return;
 
+    // Ancienne version : un padding réservait la place dans l'éditeur.
+    document.querySelectorAll('[data-ocx-chan-pad]').forEach((e) => {
+      e.style.paddingRight = e.dataset.ocxChanPad || '';
+      delete e.dataset.ocxChanPad;
+    });
+
     const text = (editor.innerText || '').replace(/\s+$/, '');
     const lines = Math.max(1, text ? text.split('\n').length : 1);
-    const lineH = parseFloat(getComputedStyle(editor).lineHeight) || 20;
-    const size = Math.max(44, Math.min(160, Math.round(24 + lineH * lines)));
+    const size = Math.max(96, Math.min(150, Math.round(96 + (lines - 1) * 18)));
     root.style.width = size + 'px';
     root.style.height = size + 'px';
-
-    if (editor.dataset.ocxChanPad === undefined) {
-      editor.dataset.ocxChanPad = editor.style.paddingRight || '';
-    }
-    const pad = Math.round(size * 0.85) + 6;
-    if (editor.style.paddingRight !== pad + 'px') editor.style.paddingRight = pad + 'px';
   };
 
   let raf = 0;

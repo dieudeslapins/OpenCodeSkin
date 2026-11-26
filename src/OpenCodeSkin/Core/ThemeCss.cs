@@ -797,6 +797,10 @@ public static class ThemeCss
 
         Layer("html::before", wallpaper.DataUri, -1);
 
+        // Chaque transition anime LES DEUX couches : la nouvelle entre pendant
+        // toute la durée, l'ancienne reste en place puis s'efface sur la fin.
+        // Ainsi le fondu est visible quel que soit l'ordre de peinture réel des
+        // pseudo-éléments, et l'ancienne image finit toujours à opacity 0.
         switch (effect)
         {
             case WallpaperTransitions.FadeBlack when hasPrev:
@@ -810,19 +814,25 @@ public static class ThemeCss
 
             case WallpaperTransitions.Zoom when hasPrev:
                 sb.Append("html::before {")
-                  .Append(Anim("ocx-wp-zoom " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
-                sb.Append("@keyframes ocx-wp-zoom { from { opacity: 0; transform: scale(1.18) }")
-                  .Append(" to { opacity: 1; transform: scale(1) } }\n");
+                  .Append(Anim("ocx-wp-zoom-in " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
+                sb.Append("html::after { animation: ocx-wp-zoom-out ")
+                  .Append(dur).Append("ms cubic-bezier(.22,.61,.36,1) both; }\n");
+                sb.Append("@keyframes ocx-wp-zoom-in { 0% { opacity: 0; transform: scale(1.16) }")
+                  .Append(" 100% { opacity: 1; transform: scale(1) } }\n");
+                sb.Append("@keyframes ocx-wp-zoom-out { 0%, 55% { opacity: 1; transform: scale(1) }")
+                  .Append(" 100% { opacity: 0; transform: scale(.94) } }\n");
                 break;
 
             case WallpaperTransitions.Slide when hasPrev:
-                // La nouvelle couche glisse par-dessus l'ancienne (restée en place).
-                // Aucun état « hors écran » en dur : si l'animation ne démarre pas,
-                // la nouvelle image recouvre simplement l'ancienne.
+                // La nouvelle couche glisse par-dessus l'ancienne, qui s'efface.
                 sb.Append("html::before {")
-                  .Append(Anim("ocx-wp-slide " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
-                sb.Append("@keyframes ocx-wp-slide { from { transform: translateX(100%) }")
-                  .Append(" to { transform: translateX(0) } }\n");
+                  .Append(Anim("ocx-wp-slide-in " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
+                sb.Append("html::after { animation: ocx-wp-slide-out ")
+                  .Append(dur).Append("ms cubic-bezier(.22,.61,.36,1) both; }\n");
+                sb.Append("@keyframes ocx-wp-slide-in { 0% { opacity: 0; transform: translateX(60%) }")
+                  .Append(" 100% { opacity: 1; transform: translateX(0) } }\n");
+                sb.Append("@keyframes ocx-wp-slide-out { 0%, 55% { opacity: 1; transform: translateX(0) }")
+                  .Append(" 100% { opacity: 0; transform: translateX(-40%) } }\n");
                 break;
 
             case WallpaperTransitions.Fade when hasPrev:
@@ -830,8 +840,11 @@ public static class ThemeCss
                 if (hasPrev)
                 {
                     sb.Append("html::before {")
-                      .Append(Anim("ocx-wp-fade " + dur + "ms ease-out both")).Append(" }\n");
-                    sb.Append("@keyframes ocx-wp-fade { from { opacity: 0 } to { opacity: 1 } }\n");
+                      .Append(Anim("ocx-wp-fade-in " + dur + "ms ease-out both")).Append(" }\n");
+                    sb.Append("html::after { animation: ocx-wp-fade-out ")
+                      .Append(dur).Append("ms ease-in both; }\n");
+                    sb.Append("@keyframes ocx-wp-fade-in { 0% { opacity: 0 } 100% { opacity: 1 } }\n");
+                    sb.Append("@keyframes ocx-wp-fade-out { 0%, 55% { opacity: 1 } 100% { opacity: 0 } }\n");
                 }
                 break;
         }

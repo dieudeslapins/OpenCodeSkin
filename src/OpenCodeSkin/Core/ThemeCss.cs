@@ -800,35 +800,36 @@ public static class ThemeCss
         switch (effect)
         {
             case WallpaperTransitions.FadeBlack when hasPrev:
-                sb.Append("html::after { opacity: 1; animation: ocx-wp-out-black ")
+                sb.Append("html::after { animation: ocx-wp-out-black ")
                   .Append(dur).Append("ms ease-in-out both; }\n");
-                sb.Append("html::before { opacity: 0;")
+                sb.Append("html::before {")
                   .Append(Anim("ocx-wp-in-black " + dur + "ms ease-in-out both")).Append(" }\n");
                 sb.Append("@keyframes ocx-wp-out-black { 0% { opacity: 1 } 45% { opacity: 0 } 100% { opacity: 0 } }\n");
                 sb.Append("@keyframes ocx-wp-in-black { 0% { opacity: 0 } 55% { opacity: 0 } 100% { opacity: 1 } }\n");
                 break;
 
             case WallpaperTransitions.Zoom when hasPrev:
-                sb.Append("html::before { opacity: 0;")
+                sb.Append("html::before {")
                   .Append(Anim("ocx-wp-zoom " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
                 sb.Append("@keyframes ocx-wp-zoom { from { opacity: 0; transform: scale(1.18) }")
                   .Append(" to { opacity: 1; transform: scale(1) } }\n");
                 break;
 
             case WallpaperTransitions.Slide when hasPrev:
-                sb.Append("html::before { translate: 100% 0;")
+                // La nouvelle couche glisse par-dessus l'ancienne (restée en place).
+                // Aucun état « hors écran » en dur : si l'animation ne démarre pas,
+                // la nouvelle image recouvre simplement l'ancienne.
+                sb.Append("html::before {")
                   .Append(Anim("ocx-wp-slide " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
-                sb.Append("html::after {")
-                  .Append(Anim("ocx-wp-slide-out " + dur + "ms cubic-bezier(.22,.61,.36,1) both")).Append(" }\n");
-                sb.Append("@keyframes ocx-wp-slide { from { translate: 100% 0 } to { translate: 0 0 } }\n");
-                sb.Append("@keyframes ocx-wp-slide-out { from { translate: 0 0 } to { translate: -22% 0 } }\n");
+                sb.Append("@keyframes ocx-wp-slide { from { transform: translateX(100%) }")
+                  .Append(" to { transform: translateX(0) } }\n");
                 break;
 
             case WallpaperTransitions.Fade when hasPrev:
             default:
                 if (hasPrev)
                 {
-                    sb.Append("html::before { opacity: 0;")
+                    sb.Append("html::before {")
                       .Append(Anim("ocx-wp-fade " + dur + "ms ease-out both")).Append(" }\n");
                     sb.Append("@keyframes ocx-wp-fade { from { opacity: 0 } to { opacity: 1 } }\n");
                 }

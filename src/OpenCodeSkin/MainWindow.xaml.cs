@@ -467,11 +467,22 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_injectionEnabled || _client != null) return;
+        if (!_injectionEnabled) return;
 
         _watchBusy = true;
         try
         {
+            // Fenêtre fermée puis rouverte (OpenCode reste dans la zone de
+            // notification) : la page connectée peut avoir été remplacée.
+            // On vérifie que c'est toujours la bonne cible, sinon on se rattache.
+            if (_client != null)
+            {
+                if (await TargetStillCurrentAsync()) return;
+                await DisposeClientAsync();
+                _unattachedSince = null;
+                _cdpHintShown = false;
+            }
+
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             var client = await AttachAnyAsync(cts.Token);
             if (client != null)
@@ -484,6 +495,14 @@ public partial class MainWindow : Window
 
             _unattachedSince ??= DateTime.UtcNow;
             if (DateTime.UtcNow - _unattachedSince.Value < TimeSpan.FromSeconds(10)) return;
+
+            // Aucune fenêtre ouverte : OpenCode vit dans la zone de
+            // notification. Inutile de demander un redémarrage.
+            if (await IsWindowClosedAsync())
+            {
+                SetStatus(StatusKind.Idle, "OpenCode est réduit dans la zone de notification");
+                return;
+            }
 
             // On ne ferme jamais OpenCode de force : une session de travail
             // pourrait être perdue. Le port est déjà prêt pour le prochain
@@ -566,6 +585,55 @@ public partial class MainWindow : Window
         _debugPort = port;
         OpenCodeApp.SetDebugEnvironment(port, _injectionEnabled);
         SetStatus(StatusKind.Ok, "Canal d'injection prêt (port " + port + ")");
+    }
+
+    /// <summary>
+    /// Vrai si la page à laquelle on est connecté est toujours la dernière
+    /// fenêtre ouverte. Quand OpenCode est fermé puis rouvert, une nouvelle
+    /// cible CDP apparaît : il faut s'y rattacher, sinon le thème reste
+    /// appliqué à l'ancienne page.
+    /// </summary>
+    private async Task<bool> TargetStillCurrentAsync()
+    {
+        var client = _client;
+        if (client == null || _app == null) return false;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1.5));
+            var targets = await _app.ListTargetsAsync(_debugPort, cts.Token);
+            var pages = targets
+                .Where(t => t.Type == "page" &&
+                            !t.Url.StartsWith("devtools://", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            // Aucune fenêtre : la connexion peut rester en place (mode tray).
+            if (pages.Count == 0) return true;
+
+            var last = pages.LastOrDefault(t => t.Url.Contains("index.html", StringComparison.OrdinalIgnoreCase))
+                       ?? pages[^1];
+            return string.Equals(last.WebSocketUrl, client.Endpoint, StringComparison.Ordinal);
+        }
+        catch
+        {
+            // Vérification impossible : on ne casse pas une connexion qui marche.
+            return true;
+        }
+    }
+
+    /// <summary>Vrai si le canal CDP répond mais qu'aucune fenêtre n'est ouverte.</summary>
+    private async Task<bool> IsWindowClosedAsync()
+    {
+        if (_app == null) return false;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1.5));
+            var targets = await _app.ListTargetsAsync(_debugPort, cts.Token);
+            return !targets.Any(t => t.Type == "page");
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void NotifyTray(string title, string text)

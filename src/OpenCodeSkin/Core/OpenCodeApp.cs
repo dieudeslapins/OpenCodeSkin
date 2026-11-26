@@ -779,8 +779,14 @@ public sealed class OpenCodeApp
             try
             {
                 var targets = await ListTargetsAsync(port, ct);
-                var page = targets.FirstOrDefault(t =>
-                    t.Type == "page" && t.Url.Contains("index.html"));
+                var pages = targets
+                    .Where(t => t.Type == "page" &&
+                                !t.Url.StartsWith("devtools://", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                // La dernière cible est la fenêtre la plus récente : après une
+                // fermeture dans la zone de notification, c'est celle-là qu'il faut.
+                var page = pages.LastOrDefault(t => t.Url.Contains("index.html", StringComparison.OrdinalIgnoreCase))
+                           ?? pages.LastOrDefault();
                 if (page != null)
                 {
                     var client = await CdpClient.ConnectAsync(page.WebSocketUrl, ct);
@@ -812,9 +818,10 @@ public sealed class OpenCodeApp
         var wallJson = wallpaperCss is null ? "null" : JsonSerializer.Serialize(wallpaperCss);
         var bgJson = JsonSerializer.Serialize(background.Hex);
         return "(() => {" +
+               "const head=document.head||document.documentElement;" +
                "const id='ocx-style';" +
                "let s=document.getElementById(id);" +
-               "if(!s){s=document.createElement('style');s.id=id;document.head.appendChild(s);}" +
+               "if(!s){s=document.createElement('style');s.id=id;head.appendChild(s);}" +
                "s.textContent=" + cssJson + ";" +
                // Style séparé : n'est réécrit que si le fond change réellement,
                // sinon l'animation de transition redémarrerait à chaque push.
@@ -823,7 +830,7 @@ public sealed class OpenCodeApp
                "let w=document.getElementById(wid);" +
                "if(wall===null){if(w)w.remove();}" +
                "else{" +
-               "if(!w){w=document.createElement('style');w.id=wid;document.head.appendChild(w);}" +
+               "if(!w){w=document.createElement('style');w.id=wid;head.appendChild(w);}" +
                "if(w.textContent!==wall)w.textContent=wall;" +
                "}" +
                "document.documentElement.dataset.ocx='1';" +

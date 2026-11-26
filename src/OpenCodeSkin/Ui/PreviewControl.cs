@@ -287,6 +287,19 @@ public sealed class PreviewControl : FrameworkElement
 
     private void DrawWallpaperLayers(DrawingContext dc, double w, double h)
     {
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
+        try
+        {
+            DrawWallpaperLayersCore(dc, w, h);
+        }
+        finally
+        {
+            dc.Pop();
+        }
+    }
+
+    private void DrawWallpaperLayersCore(DrawingContext dc, double w, double h)
+    {
         var current = _wallpaper!;
         var previous = _previousWallpaper;
         var t = Math.Clamp(TransitionProgress, 0, 1);
@@ -310,7 +323,7 @@ public sealed class PreviewControl : FrameworkElement
                 break;
 
             case WallpaperTransitions.Slide:
-                DrawWallpaperLayer(dc, previous, 1, 1, -0.22 * w * t, w, h);
+                DrawWallpaperLayer(dc, previous, 1, 1, 0, w, h);
                 DrawWallpaperLayer(dc, current, 1, 1, (1 - t) * w, w, h);
                 break;
 

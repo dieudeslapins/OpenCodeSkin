@@ -17,13 +17,20 @@ public sealed class CdpClient : IAsyncDisposable
 
     public event Action? Disconnected;
 
-    private CdpClient(ClientWebSocket ws) => _ws = ws;
+    /// <summary>URL WebSocket de la cible à laquelle ce client est connecté.</summary>
+    public string Endpoint { get; }
+
+    private CdpClient(ClientWebSocket ws, string endpoint)
+    {
+        _ws = ws;
+        Endpoint = endpoint;
+    }
 
     public static async Task<CdpClient> ConnectAsync(string url, CancellationToken ct)
     {
         var ws = new ClientWebSocket();
         await ws.ConnectAsync(new Uri(url), ct);
-        var client = new CdpClient(ws);
+        var client = new CdpClient(ws, url);
         client._receiveLoop = Task.Run(client.ReceiveLoopAsync);
         return client;
     }

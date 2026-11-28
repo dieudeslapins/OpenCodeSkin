@@ -57,6 +57,9 @@ public partial class MainWindow : Window
     private bool? _appliedWallKenBurns;
     private bool _wallApplied;
     private string? _chanKey;
+    private readonly Dictionary<string, ImageSource?> _thumbCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<(Border Tile, int Index)> _wallpaperTiles = new();
+    private int _wallpaperTileCount = -1;
 
     private bool _forceExit;
     private bool _trayHintShown;
@@ -1114,24 +1117,34 @@ public partial class MainWindow : Window
 
     private void RebuildWallpaperStrip()
     {
+        var count = _config.Wallpapers.Count;
+
+        // Même nombre d'images : on rafraîchit seulement la sélection pour ne
+        // pas reconstruire la galerie ni perdre la position de défilement
+        // (le diaporama change d'image toutes les quelques secondes).
+        if (count == _wallpaperTileCount && _wallpaperTiles.Count == count)
+        {
+            UpdateWallpaperSelection();
+            return;
+        }
+
         WallpaperStrip.Children.Clear();
-        var current = Math.Clamp(_config.WallpaperIndex, 0, Math.Max(0, _config.Wallpapers.Count - 1));
-        for (var i = 0; i < _config.Wallpapers.Count; i++)
+        _wallpaperTiles.Clear();
+        _wallpaperTileCount = count;
+
+        for (var i = 0; i < count; i++)
         {
             var index = i;
             var path = _config.Wallpapers[i];
-            var selected = index == current;
 
             var border = new Border
             {
-                Width = 96,
-                Height = 56,
-                Margin = new Thickness(0, 0, 6, 0),
+                Width = 110,
+                Height = 62,
+                Margin = new Thickness(0, 0, 6, 6),
                 CornerRadius = new CornerRadius(7),
-                BorderThickness = new Thickness(selected ? 2 : 1),
-                BorderBrush = new SolidColorBrush(selected
-                    ? Color.FromRgb(0x7a, 0xa2, 0xf7)
-                    : Color.FromRgb(0x27, 0x2b, 0x39)),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x27, 0x2b, 0x39)),
                 Background = new SolidColorBrush(Color.FromRgb(0x12, 0x14, 0x1b)),
                 ClipToBounds = true,
                 Cursor = System.Windows.Input.Cursors.Hand,
@@ -1139,7 +1152,11 @@ public partial class MainWindow : Window
             };
 
             var grid = new Grid();
-            var preview = WallpaperService.LoadThumbnail(path);
+            if (!_thumbCache.TryGetValue(path, out var preview))
+            {
+                preview = WallpaperService.LoadThumbnail(path);
+                _thumbCache[path] = preview;
+            }
             if (preview != null)
             {
                 grid.Children.Add(new Image { Source = preview, Stretch = Stretch.UniformToFill });
@@ -1183,8 +1200,32 @@ public partial class MainWindow : Window
 
             border.Child = grid;
             border.MouseLeftButtonUp += (_, _) => SelectWallpaper(index);
+            border.MouseEnter += (_, _) => ApplyWallpaperTileState(border, index, true);
+            border.MouseLeave += (_, _) => ApplyWallpaperTileState(border, index, false);
             WallpaperStrip.Children.Add(border);
+            _wallpaperTiles.Add((border, index));
         }
+
+        UpdateWallpaperSelection();
+    }
+
+    private void UpdateWallpaperSelection()
+    {
+        foreach (var (tile, index) in _wallpaperTiles)
+        {
+            ApplyWallpaperTileState(tile, index, tile.IsMouseOver);
+        }
+    }
+
+    private void ApplyWallpaperTileState(Border tile, int index, bool hovered)
+    {
+        var current = Math.Clamp(_config.WallpaperIndex, 0, Math.Max(0, _config.Wallpapers.Count - 1));
+        var selected = index == current;
+        tile.BorderThickness = new Thickness(selected ? 2 : 1);
+        tile.BorderBrush = new SolidColorBrush(selected
+            ? Color.FromRgb(0x7a, 0xa2, 0xf7)
+            : Color.FromRgb(0x27, 0x2b, 0x39));
+        tile.Opacity = selected || hovered ? 1 : 0.82;
     }
 
     private async Task PrepareWallpaperAsync(bool force = false)

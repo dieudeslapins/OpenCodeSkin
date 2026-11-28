@@ -93,11 +93,15 @@
                                 <Button x:Name="ClearWallpaperBtn" Style="{StaticResource ChipButton}"
                                         Content="Tout retirer" Click="ClearWallpaperBtn_Click" />
                             </WrapPanel>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                                          VerticalScrollBarVisibility="Disabled" MaxHeight="66"
-                                          Margin="0,0,0,6">
-                                <StackPanel x:Name="WallpaperStrip" Orientation="Horizontal" />
-                            </ScrollViewer>
+                            <Border Background="#0c0d13" BorderBrush="#1c202b" BorderThickness="1"
+                                    CornerRadius="9" Padding="6" Margin="0,0,0,6">
+                                <ScrollViewer x:Name="WallpaperScroll"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              MaxHeight="248" PanningMode="VerticalOnly">
+                                    <WrapPanel x:Name="WallpaperStrip" />
+                                </ScrollViewer>
+                            </Border>
                             <TextBlock x:Name="WallpaperHint" Text="Aucune image sélectionnée."
                                        FontSize="10.5" Foreground="#7d8298" TextWrapping="Wrap"
                                        Margin="0,0,0,8" />

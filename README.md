@@ -37,7 +37,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
    - Une sauvegarde `app.asar.ocx-backup` est créée automatiquement.
 3. Après l'activation initiale, tu peux ouvrir OpenCode normalement depuis son raccourci. Tant que OpenCode Skin reste ouvert, il le détecte, établit la connexion automatiquement et applique le thème. Si OpenCode tournait déjà avant l'activation (donc sans le canal de debug), une notification te demande de le fermer et de le rouvrir ; le bouton **« Appliquer à OpenCode »** permet aussi de le relancer.
 4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct.
-5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images… »**, puis règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
+5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images… »**, puis choisis une image dans la **galerie défilante** (vignettes cliquables, croix pour retirer) et règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
 6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage.
 
 > OpenCode Skin doit rester ouvert (fenêtre ou zone de notification) pour surveiller les ouvertures d'OpenCode et appliquer le thème.

@@ -1731,7 +1731,6 @@ public partial class MainWindow : Window
             Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
         }
 
-        ShowInTaskbar = true;
         if (!IsVisible) Show();
         Activate();
         Topmost = true;
@@ -1825,7 +1824,7 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ window chrome
 
-    private void MinBtn_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void MinBtn_Click(object sender, RoutedEventArgs e) => HideToTray(showHint: false);
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 }

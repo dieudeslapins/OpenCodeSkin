@@ -50,6 +50,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Lancer avec Windows** : dès que l'injection permanente est active, un raccourci `OpenCode Skin` est ajouté au dossier Démarrage de Windows. L'application démarre alors en arrière-plan, dans la zone de notification : aucune fenêtre n'apparaît (pas même un flash noir). Décocher **« Lancer avec Windows (injection permanente) »** supprime le raccourci et empêche sa recréation.
 - **Raccourci invisible** : le bouton **« Créer le raccourci invisible (paramétrage) »** crée un raccourci sur le Bureau et dans le menu Démarrer, avec une **icône entièrement transparente**, qui ouvre le paramétrage (et réveille l'instance déjà lancée).
 - **Raccourci clavier global** : `Ctrl+Alt+O` rouvre le paramétrage même quand la fenêtre est masquée.
+- **Fenêtre discrète** : la fenêtre de paramétrage n'apparaît pas dans **Alt+Tab** ni dans la barre des tâches (elle se comporte comme une fenêtre d'outil). Le bouton de réduction la range dans la zone de notification ; `Ctrl+Alt+O` ou un double-clic sur l'icône la rappelle.
 - Pour quitter complètement : clic droit sur l'icône de notification → **Quitter**.
 
 > Le fond coloré d'OpenCode est automatiquement neutralisé quand un fond d'écran est actif, sinon il recouvrirait l'image. Les panneaux deviennent translucides selon le réglage **« Opacité des panneaux »**.

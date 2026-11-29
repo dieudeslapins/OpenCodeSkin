@@ -9,7 +9,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 
 - **Aperçu en direct** d'une fenêtre OpenCode miniature qui réagit à chaque réglage.
 - **Couleurs** : fond, panneaux, texte, accent, bordures.
-- **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux. L'image est **étirée pour remplir tout l'écran**, sans recadrage.
+- **Fond d'écran** : images locales (PNG, JPG, WEBP, BMP, GIF) **et vidéos** (MP4, M4V, WEBM, MOV, OGV) avec **diaporama**, ordre aléatoire, **transitions animées**, voile de lisibilité, flou et opacité des panneaux. Le fond est **étiré pour remplir tout l'écran**, sans recadrage.
 - **Personnage animé** dans la barre de saisie : suit le modèle choisi (DeepSeek, GLM, Big Pickel), change d'animation quand OpenCode travaille, s'adapte au nombre de lignes et peut être retiré.
 - **Typographie** : police d'interface, police du code, taille du texte.
 - **Arrondis** des coins.
@@ -36,8 +36,8 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
    - OpenCode doit être fermé : l'injecteur le ferme lui-même.
    - Une sauvegarde `app.asar.ocx-backup` est créée automatiquement.
 3. Après l'activation initiale, tu peux ouvrir OpenCode normalement depuis son raccourci. Tant que OpenCode Skin reste ouvert, il le détecte, établit la connexion automatiquement et applique le thème. Si OpenCode tournait déjà avant l'activation (donc sans le canal de debug), une notification te demande de le fermer et de le rouvrir ; le bouton **« Appliquer à OpenCode »** permet aussi de le relancer.
-4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct.
-5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images… »**, puis choisis une image dans la **galerie défilante** (vignettes cliquables, croix pour retirer) et règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
+4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct. Les listes déroulantes s'ouvrent en accordéon : ouvrir l'une referme automatiquement la précédente.
+5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images / vidéos… »**, puis choisis une image ou une vidéo dans la **galerie défilante** (vignettes cliquables, croix pour retirer) et règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
 6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage.
 
 > OpenCode Skin doit rester ouvert (fenêtre ou zone de notification) pour surveiller les ouvertures d'OpenCode et appliquer le thème.
@@ -53,24 +53,30 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Fenêtre discrète** : la fenêtre de paramétrage n'apparaît pas dans **Alt+Tab** ni dans la barre des tâches (elle se comporte comme une fenêtre d'outil). Le bouton de réduction la range dans la zone de notification ; `Ctrl+Alt+O` ou un double-clic sur l'icône la rappelle.
 - Pour quitter complètement : clic droit sur l'icône de notification → **Quitter**.
 
-> Le fond coloré d'OpenCode est automatiquement neutralisé quand un fond d'écran est actif, sinon il recouvrirait l'image. Les panneaux deviennent translucides selon le réglage **« Opacité des panneaux »**.
+> Le fond coloré d'OpenCode est automatiquement neutralisé quand un fond d'écran est actif, sinon il recouvrirait l'image ou la vidéo. Les panneaux deviennent translucides selon le réglage **« Opacité des panneaux »**.
 
-## Diaporama et transitions
+## Fond d'écran, diaporama et transitions
 
-Chaque changement d'image peut être animé. Le réglage **« Transition entre les images »** propose :
+Images et vidéos se mélangent dans la même galerie et le même diaporama. Une vignette **▶ vidéo** signale les vidéos, qui sont lues **en boucle et sans son**, étirées pour remplir l'écran. Pendant le chargement d'une vidéo, l'image précédente reste affichée en poster.
+
+Les images sont encodées en `data:` URI et injectées directement. Une vidéo serait trop lourde pour cette méthode : elle est servie par un **petit serveur HTTP local** (`127.0.0.1`, port libre choisi au démarrage) qui gère les requêtes *Range* nécessaires à la lecture et à la boucle. Rien n'est exposé sur le réseau : seul le PC local peut lire le fichier, et le serveur s'arrête avec l'application.
+
+Chaque changement de fond peut être animé. Le réglage **« Transition entre les fonds »** propose :
 
 | Effet | Rendu |
 |---|---|
-| **Fondu enchaîné** (défaut) | l'ancienne image s'efface pendant que la nouvelle apparaît |
-| **Fondu au noir** | l'ancienne image s'assombrit jusqu'au fond, puis la nouvelle émerge |
-| **Zoom avant** | la nouvelle image arrive légèrement agrandie et se stabilise |
-| **Glissement latéral** | la nouvelle image glisse par-dessus l'ancienne, qui s'efface en sortant |
+| **Fondu enchaîné** (défaut) | l'ancien fond s'efface pendant que le nouveau apparaît |
+| **Fondu au noir** | l'ancien fond s'assombrit jusqu'au fond, puis le nouveau émerge |
+| **Zoom avant** | le nouveau fond arrive légèrement agrandi et se stabilise |
+| **Glissement latéral** | le nouveau fond glisse par-dessus l'ancien, qui s'efface en sortant |
 | **Coupe franche** | changement instantané, sans animation |
-| **Aléatoire à chaque image** | un effet est tiré pour chaque nouvelle image |
+| **Aléatoire à chaque fond** | un effet est tiré pour chaque nouveau fond |
 
-La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle).
+La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle ; sans effet sur les vidéos).
 
-Les transitions sont rendues par deux calques CSS superposés (`html::before` pour la nouvelle image, `html::after` pour la précédente). Chaque effet anime **les deux** calques : la nouvelle image entre pendant toute la durée, l'ancienne reste en place puis s'efface sur la fin. Le fondu reste donc visible quel que soit l'ordre de peinture réel des pseudo-éléments, et l'ancienne image finit toujours par disparaître. Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours. De même, un changement de réglage pendant une transition ne réécrit plus les couches : l'animation va jusqu'au bout de la durée choisie.
+Les transitions sont rendues par deux calques CSS superposés (`html::before` pour le nouveau fond, `html::after` pour le précédent). Chaque effet anime **les deux** calques : le nouveau fond entre pendant toute la durée, l'ancien reste en place puis s'efface sur la fin. Le fondu reste donc visible quel que soit l'ordre de peinture réel des pseudo-éléments, et l'ancien fond finit toujours par disparaître. Ces calques sont injectés dans une feuille de style séparée : la réinjection périodique du thème (toutes les 4 s) ne rejoue donc jamais l'animation en cours. De même, un changement de réglage pendant une transition ne réécrit plus les couches : l'animation va jusqu'au bout de la durée choisie.
+
+Pour les vidéos, une couche dédiée (`#ocx-wall-video`, au-dessus des calques d'image) contient **deux éléments `<video>`** qui alternent : le nouveau démarre et apparaît pendant que l'ancien s'efface, ce qui donne le même fondu enchaîné. Le voile et le flou sont appliqués à cette couche, donc ils restent corrects même sans image en poster.
 
 ## Personnage dans la barre de saisie
 
@@ -127,7 +133,7 @@ Aucun fichier de configuration d'OpenCode n'est modifié.
 | Le thème ne s'applique pas | Vérifie que le mode injection a été activé et qu'OpenCode Skin est ouvert (fenêtre ou zone de notification). |
 | OpenCode ne s'applique pas au lancement normal | Ferme complètement OpenCode puis rouvre-le depuis son raccourci habituel. Si besoin, ouvre le paramétrage et clique sur **Appliquer à OpenCode**. |
 | Une notification demande de rouvrir OpenCode | L'instance ouverte date d'avant l'activation du canal de debug. Ferme-la complètement et rouvre-la : les lancements suivants seront détectés directement. |
-| Le fond d'écran n'apparaît pas | Vérifie que l'image est toujours accessible, que le diaporama n'est pas sur un fichier supprimé, et baisse l'opacité des panneaux ou le voile. |
+| Le fond d'écran n'apparaît pas | Vérifie que l'image ou la vidéo est toujours accessible, que le diaporama n'est pas sur un fichier supprimé, et baisse l'opacité des panneaux ou le voile. Une vidéo dans un format que Chromium ne décode pas (certains MOV) reste invisible : convertis-la en MP4 (H.264) ou WEBM. |
 | Le fond d'écran est trop sombre / le texte illisible | Baisse le **voile de lisibilité** ou monte l'**opacité des panneaux**. |
 | Windows Defender / antivirus réagit | Le patch binaire d'`app.asar` peut être signalé ; le code source complet est dans `src/`. |
 | Le raccourci invisible ne s'ouvre pas | Vérifie que `OpenCodeSkin.exe` n'a pas été déplacé depuis la création du raccourci, puis recrée-le. |
@@ -147,6 +153,8 @@ src/OpenCodeSkin/
   Core/SkinConfig.cs      modèle de thème + pré-réglages + fond d'écran
   Core/ThemeCss.cs        génération du CSS (palette + tokens OpenCode + wallpaper)
   Core/WallpaperService.cs chargement/redimensionnement des images et data URI
+  Core/WallpaperMediaServer.cs serveur HTTP local qui sert les vidéos (Range)
+  Core/WallpaperVideo.cs  couche vidéo du fond d'écran (script injecté)
   Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP

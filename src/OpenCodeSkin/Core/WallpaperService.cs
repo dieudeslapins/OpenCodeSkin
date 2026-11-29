@@ -4,17 +4,20 @@ using System.Windows.Media.Imaging;
 
 namespace OpenCodeSkin.Core;
 
-/// <summary>An image prête à être utilisée par l'aperçu et par l'injection CSS.</summary>
-public sealed record WallpaperSlide(ImageSource? Preview, string? DataUri, string? Error);
+/// <summary>Un fond prêt à être utilisé par l'aperçu et par l'injection CSS.</summary>
+public sealed record WallpaperSlide(ImageSource? Preview, string? DataUri, string? Error, string? VideoPath = null);
 
 /// <summary>
 /// Charge les images de fond d'écran, les redimensionne si nécessaire puis les
 /// transforme en data URI utilisable directement dans le CSS d'OpenCode.
+/// Les vidéos sont servies par <see cref="WallpaperMediaServer"/>.
 /// </summary>
 public static class WallpaperService
 {
     public const string FileFilter =
-        "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif|Tous les fichiers|*.*";
+        "Images et vidéos|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.mp4;*.m4v;*.webm;*.mov;*.ogv|" +
+        "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif|" +
+        "Vidéos|*.mp4;*.m4v;*.webm;*.mov;*.ogv|Tous les fichiers|*.*";
 
     private const long MaxInlineBytes = 2_500_000;
     private const int MaxEncodedEdge = 2560;
@@ -23,8 +26,13 @@ public static class WallpaperService
     public static bool IsSupported(string path)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
-        return ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif";
+        return ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif"
+            or ".mp4" or ".m4v" or ".webm" or ".mov" or ".ogv";
     }
+
+    public static bool IsVideo(string path)
+        => Path.GetExtension(path).ToLowerInvariant()
+            is ".mp4" or ".m4v" or ".webm" or ".mov" or ".ogv";
 
     public static WallpaperSlide Prepare(string path)
     {
@@ -32,6 +40,9 @@ public static class WallpaperService
         {
             if (!File.Exists(path))
                 return new WallpaperSlide(null, null, "Fichier introuvable.");
+
+            if (IsVideo(path))
+                return new WallpaperSlide(null, null, null, path);
 
             var bytes = ReadImageBytes(path, out var mime);
             var dataUri = "data:" + mime + ";base64," + Convert.ToBase64String(bytes);

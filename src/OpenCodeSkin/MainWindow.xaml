@@ -88,7 +88,7 @@
                         <StackPanel x:Name="WallpaperOptions">
                             <WrapPanel Margin="0,0,0,6">
                                 <Button x:Name="AddWallpaperBtn" Style="{StaticResource ChipButton}"
-                                        Content="Ajouter des images…" Click="AddWallpaperBtn_Click" />
+                                        Content="Ajouter des images / vidéos…" Click="AddWallpaperBtn_Click" />
                                 <Button x:Name="RemoveWallpaperBtn" Style="{StaticResource ChipButton}"
                                         Content="Retirer" Click="RemoveWallpaperBtn_Click" />
                                 <Button x:Name="ClearWallpaperBtn" Style="{StaticResource ChipButton}"
@@ -103,7 +103,7 @@
                                     <WrapPanel x:Name="WallpaperStrip" />
                                 </ScrollViewer>
                             </Border>
-                            <TextBlock x:Name="WallpaperHint" Text="Aucune image sélectionnée."
+                            <TextBlock x:Name="WallpaperHint" Text="Aucun fond sélectionné."
                                        FontSize="10.5" Foreground="#7d8298" TextWrapping="Wrap"
                                        Margin="0,0,0,8" />
 
@@ -121,7 +121,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Durée de chaque image" FontSize="11.5" Foreground="#a7adc2" />
+                                <TextBlock Text="Durée de chaque fond" FontSize="11.5" Foreground="#a7adc2" />
                                 <TextBlock x:Name="WallpaperIntervalValue" Grid.Column="1" FontSize="11.5"
                                            Foreground="#7d8298" />
                                 <Slider x:Name="WallpaperIntervalSlider" Grid.Row="1" Grid.ColumnSpan="2"
@@ -129,7 +129,7 @@
                                         Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
                             </Grid>
 
-                            <TextBlock Text="Transition entre les images" FontSize="11.5"
+                            <TextBlock Text="Transition entre les fonds" FontSize="11.5"
                                        Foreground="#a7adc2" Margin="0,0,0,4" />
                             <ComboBox x:Name="WallpaperTransitionCombo" Style="{StaticResource DarkCombo}"
                                       Margin="0,0,0,8" />

@@ -242,11 +242,12 @@ public static class ThemeCss
 
     // ---------- CSS ----------
 
-    public static string BuildCss(SkinConfig cfg, WallpaperRender? wallpaper = null)
+    public static string BuildCss(SkinConfig cfg, WallpaperRender? wallpaper = null, bool wallpaperActive = false)
     {
         var p = Resolve(cfg);
         var dark = p.IsDark;
-        var hasWallpaper = wallpaper is not null && !string.IsNullOrWhiteSpace(wallpaper.DataUri);
+        var hasWallpaper = wallpaperActive ||
+                           (wallpaper is not null && !string.IsNullOrWhiteSpace(wallpaper.DataUri));
         var sb = new StringBuilder(16 * 1024);
 
         void Var(string name, Rgb c) => sb.Append("  --").Append(name).Append(": ").Append(c.Hex).Append(" !important;\n");
@@ -673,9 +674,9 @@ public static class ThemeCss
 
         sb.Append("}\n");
 
-        if (hasWallpaper && wallpaper is not null)
+        if (hasWallpaper)
         {
-            var opacity = Math.Clamp(wallpaper.PanelOpacity, 0.15, 1.0);
+            var opacity = Math.Clamp(wallpaper?.PanelOpacity ?? cfg.WallpaperPanelOpacity, 0.15, 1.0);
             var deepAlpha = Math.Clamp(opacity * 0.55, 0.08, 1.0);
             var baseAlpha = Math.Clamp(opacity * 0.72, 0.10, 1.0);
             var layerAlpha = Math.Clamp(opacity, 0.12, 1.0);
@@ -790,12 +791,12 @@ public static class ThemeCss
 
         sb.Append("/* OpenCode Skin — couches du fond d'écran */\n");
 
-        // ::after (ancienne image) reste SOUS ::before (nouvelle image) :
-        // c'est la nouvelle couche qui s'anime par-dessus l'ancienne.
-        if (hasPrev) Layer("html::after", wallpaper.PreviousDataUri!, -2);
+        // ::after (ancienne image) reste SOUS ::before (nouvelle image), elle-même
+        // sous la couche vidéo (z-index -1).
+        if (hasPrev) Layer("html::after", wallpaper.PreviousDataUri!, -3);
         else sb.Append("html::after { content: none !important; }\n");
 
-        Layer("html::before", wallpaper.DataUri, -1);
+        Layer("html::before", wallpaper.DataUri, -2);
 
         // Chaque transition anime LES DEUX couches : la nouvelle entre pendant
         // toute la durée, l'ancienne reste en place puis s'efface sur la fin.
@@ -863,7 +864,7 @@ public static class ThemeCss
 
     /// <summary>Hash stable (FNV-1a tronqué) : l'effet « aléatoire » ne change pas
     /// tant que l'image ne change pas.</summary>
-    private static int StableHash(string value)
+    internal static int StableHash(string value)
     {
         unchecked
         {

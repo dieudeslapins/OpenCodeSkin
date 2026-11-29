@@ -49,6 +49,9 @@ public partial class MainWindow : Window
     private DateTime _lastPortCheck = DateTime.MinValue;
 
     private string? _wallpaperDataUri;
+    private string? _wallpaperVideoPath;
+    private string? _wallpaperVideoUrl;
+    private string? _wallVideoKey;
     private string? _wallpaperPreparedPath;
     private string? _wallpaperError;
     private string? _appliedWallpaperUri;
@@ -82,6 +85,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _debugPort = OpenCodeApp.ResolveDebugPort(PreferredDebugPort);
+
+        // Listes déroulantes en accordéon : ouvrir un volet referme les autres,
+        // et aucune ne reste ouverte quand la fenêtre passe en arrière-plan.
+        foreach (var combo in FindComboBoxes(this)) combo.DropDownOpened += OnComboBoxDropDownOpened;
+        Deactivated += (_, _) => CloseComboBoxes(this, null);
 
         _applyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
         _applyTimer.Tick += async (_, _) =>
@@ -135,6 +143,7 @@ public partial class MainWindow : Window
             _watchTimer.Stop();
             UnregisterWindowHooks();
             DisposeTray();
+            WallpaperMediaServer.Instance.Dispose();
             await DisposeClientAsync();
         };
     }
@@ -431,15 +440,22 @@ public partial class MainWindow : Window
         var count = _config.Wallpapers.Count;
         if (count == 0)
         {
-            WallpaperHint.Text = "Aucune image sélectionnée.";
+            WallpaperHint.Text = "Aucun fond sélectionné.";
             return;
         }
+
+        var videos = _config.Wallpapers.Count(WallpaperService.IsVideo);
+        var images = count - videos;
+        var parts = new List<string>(2);
+        if (images > 0) parts.Add(images + " image" + (images > 1 ? "s" : ""));
+        if (videos > 0) parts.Add(videos + " vidéo" + (videos > 1 ? "s" : ""));
+        var summary = string.Join(" et ", parts);
 
         var index = Math.Clamp(_config.WallpaperIndex, 0, count - 1);
         var name = Path.GetFileName(_config.Wallpapers[index]);
         WallpaperHint.Text = _wallpaperError is null
-            ? count + " image" + (count > 1 ? "s" : "") + " · " + name
-            : count + " image" + (count > 1 ? "s" : "") + " · " + _wallpaperError;
+            ? summary + " · " + name
+            : summary + " · " + _wallpaperError;
     }
 
     private void RefreshWallpaperUi()
@@ -785,7 +801,8 @@ public partial class MainWindow : Window
         _heartbeatBusy = true;
         try
         {
-            var wantWallpaper = _config.WallpaperEnabled && _wallpaperDataUri != null ? "1" : "0";
+            var wantWallpaper = _config.WallpaperEnabled &&
+                                (_wallpaperDataUri != null || _wallpaperVideoUrl != null) ? "1" : "0";
             var chanKey = ComposerChan.Key(_config);
             var chanCheck = chanKey == "off"
                 ? ""
@@ -795,9 +812,10 @@ public partial class MainWindow : Window
             var state = await _client.EvaluateAsync(
                 "(() => { const s=document.getElementById('ocx-style');" +
                 " const w=document.getElementById('ocx-wall-style');" +
+                " const v=document.getElementById('ocx-wall-video');" +
                 " return s && document.documentElement.dataset.ocx==='1'" +
                 " && document.documentElement.dataset.ocxWallpaper==='" + wantWallpaper + "'" +
-                " && ('" + wantWallpaper + "'!=='1' || !!w)" +
+                " && ('" + wantWallpaper + "'!=='1' || (!!w || !!v))" +
                 chanCheck +
                 " && s.textContent.length>20 ? 'ok' : 'missing'; })()",
                 cts.Token);
@@ -805,7 +823,9 @@ public partial class MainWindow : Window
             if (!string.Equals(state, "ok", StringComparison.Ordinal))
             {
                 _chanKey = null;
+                _wallVideoKey = null;
                 await PushAsync(ThemeCss.Resolve(_config));
+                await PushWallVideoAsync();
                 await PushChanAsync();
             }
         }
@@ -1152,25 +1172,48 @@ public partial class MainWindow : Window
             };
 
             var grid = new Grid();
-            if (!_thumbCache.TryGetValue(path, out var preview))
-            {
-                preview = WallpaperService.LoadThumbnail(path);
-                _thumbCache[path] = preview;
-            }
-            if (preview != null)
-            {
-                grid.Children.Add(new Image { Source = preview, Stretch = Stretch.UniformToFill });
-            }
-            else
+            if (WallpaperService.IsVideo(path))
             {
                 grid.Children.Add(new TextBlock
                 {
-                    Text = "?",
-                    FontSize = 18,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x7d, 0x82, 0x98)),
+                    Text = "▶",
+                    FontSize = 20,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x7a, 0xa2, 0xf7)),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 });
+                grid.Children.Add(new TextBlock
+                {
+                    Text = "vidéo",
+                    FontSize = 9,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x7d, 0x82, 0x98)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, 0, 4),
+                });
+            }
+            else
+            {
+                if (!_thumbCache.TryGetValue(path, out var preview))
+                {
+                    preview = WallpaperService.LoadThumbnail(path);
+                    _thumbCache[path] = preview;
+                }
+                if (preview != null)
+                {
+                    grid.Children.Add(new Image { Source = preview, Stretch = Stretch.UniformToFill });
+                }
+                else
+                {
+                    grid.Children.Add(new TextBlock
+                    {
+                        Text = "?",
+                        FontSize = 18,
+                        Foreground = new SolidColorBrush(Color.FromRgb(0x7d, 0x82, 0x98)),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    });
+                }
             }
 
             var close = new Border
@@ -1236,8 +1279,11 @@ public partial class MainWindow : Window
             if (!_config.WallpaperEnabled || _config.Wallpapers.Count == 0)
             {
                 _wallpaperDataUri = null;
+                _wallpaperVideoPath = null;
+                _wallpaperVideoUrl = null;
                 _wallpaperPreparedPath = null;
                 _wallpaperError = null;
+                Preview.VideoPath = null;
                 Preview.Wallpaper = null;
                 return;
             }
@@ -1245,8 +1291,9 @@ public partial class MainWindow : Window
             var index = Math.Clamp(_config.WallpaperIndex, 0, _config.Wallpapers.Count - 1);
             if (_config.WallpaperIndex != index) _config.WallpaperIndex = index;
             var path = _config.Wallpapers[index];
-            if (!force && string.Equals(_wallpaperPreparedPath, path, StringComparison.OrdinalIgnoreCase) &&
-                _wallpaperDataUri != null)
+            var prepared = _wallpaperDataUri != null || _wallpaperVideoPath != null;
+            if (!force && prepared &&
+                string.Equals(_wallpaperPreparedPath, path, StringComparison.OrdinalIgnoreCase))
             {
                 Preview.WallpaperDim = _config.WallpaperDim;
                 Preview.WallpaperPanelOpacity = _config.WallpaperPanelOpacity;
@@ -1257,16 +1304,49 @@ public partial class MainWindow : Window
             _wallpaperPreparedPath = path;
             _wallpaperDataUri = slide.DataUri;
             _wallpaperError = slide.Error;
+
+            if (slide.VideoPath != null)
+            {
+                _wallpaperVideoPath = slide.VideoPath;
+                try
+                {
+                    _wallpaperVideoUrl = WallpaperMediaServer.Instance.Register(slide.VideoPath);
+                }
+                catch (Exception ex)
+                {
+                    _wallpaperVideoUrl = null;
+                    _wallpaperError = ex.Message;
+                }
+            }
+            else
+            {
+                _wallpaperVideoPath = null;
+                _wallpaperVideoUrl = null;
+            }
+
             Preview.Transition = WallpaperTransitions.Pick(
-                _config.WallpaperTransition, new Random(_config.WallpaperIndex));
+                _config.WallpaperTransition,
+                new Random(ThemeCss.StableHash(_wallpaperVideoUrl ?? slide.DataUri ?? path)));
             Preview.TransitionMs = _config.WallpaperTransitionMs;
-            Preview.Wallpaper = slide.Preview;
+
+            if (slide.VideoPath != null)
+            {
+                // L'image précédente reste affichée en poster derrière la vidéo
+                // le temps que le premier plan soit décodé.
+                Preview.VideoPath = slide.VideoPath;
+            }
+            else
+            {
+                Preview.VideoPath = null;
+                Preview.Wallpaper = slide.Preview;
+            }
+
             Preview.WallpaperDim = _config.WallpaperDim;
             Preview.WallpaperPanelOpacity = _config.WallpaperPanelOpacity;
 
-            if (slide.DataUri == null)
+            if (_wallpaperDataUri == null && _wallpaperVideoUrl == null)
             {
-                SetStatus(StatusKind.Warn, "Fond d'écran : " + (slide.Error ?? "image illisible"));
+                SetStatus(StatusKind.Warn, "Fond d'écran : " + (slide.Error ?? "fichier illisible"));
             }
             UpdateWallpaperLabels();
         }
@@ -1290,6 +1370,7 @@ public partial class MainWindow : Window
 
         if (_client == null) return;
         await PushAsync(palette);
+        await PushWallVideoAsync();
         await PushChanAsync();
     }
 
@@ -1304,6 +1385,7 @@ public partial class MainWindow : Window
             WallpaperRender? wallpaper = null;
             string? wallCss = null;
             var keepWall = false;
+            var videoUrl = _config.WallpaperEnabled ? _wallpaperVideoUrl : null;
             if (_config.WallpaperEnabled && _wallpaperDataUri != null)
             {
                 // La transition ne se joue que lorsque l'image change réellement.
@@ -1331,26 +1413,88 @@ public partial class MainWindow : Window
                 if (visualChanged) wallCss = ThemeCss.BuildWallpaperCss(_config, wallpaper);
                 else keepWall = true;
             }
+            else if (videoUrl != null)
+            {
+                // La vidéo est peinte par sa propre couche : on laisse le style
+                // des images intact, il sert de poster derrière la vidéo.
+                keepWall = true;
+            }
             else
             {
                 // Fond désactivé : on ne retire le style que s'il existe déjà.
                 keepWall = !_wallApplied;
             }
 
-            var css = ThemeCss.BuildCss(_config, wallpaper);
+            var wallpaperActive = wallpaper is not null || videoUrl != null;
+            var css = ThemeCss.BuildCss(_config, wallpaper, wallpaperActive);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            await _app!.ApplyAsync(_client, css, palette.Deep, wallCss, cts.Token, keepWall, wallpaper is not null);
-            _appliedWallpaperUri = wallpaper is null ? null : _wallpaperDataUri;
-            _appliedWallDim = wallpaper is null ? null : _config.WallpaperDim;
-            _appliedWallBlur = wallpaper is null ? null : _config.WallpaperBlur;
-            _appliedWallKenBurns = wallpaper is null ? null : _config.WallpaperKenBurns;
-            _wallApplied = wallpaper is not null;
+            await _app!.ApplyAsync(_client, css, palette.Deep, wallCss, cts.Token, keepWall, wallpaperActive);
+            if (wallpaper is not null)
+            {
+                _appliedWallpaperUri = _wallpaperDataUri;
+                _appliedWallDim = _config.WallpaperDim;
+                _appliedWallBlur = _config.WallpaperBlur;
+                _appliedWallKenBurns = _config.WallpaperKenBurns;
+            }
+            else if (videoUrl == null)
+            {
+                _appliedWallpaperUri = null;
+                _appliedWallDim = null;
+                _appliedWallBlur = null;
+                _appliedWallKenBurns = null;
+            }
+            _wallApplied = wallpaperActive;
             SetStatus(StatusKind.Ok, "Thème appliqué — " + _config.Name);
         }
         catch (Exception ex)
         {
             await DisposeClientAsync();
             SetStatus(StatusKind.Warn, "Connexion perdue (" + ex.Message + ")");
+        }
+        finally
+        {
+            _pushLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Installe (ou retire) la couche vidéo du fond d'écran. Le script n'est
+    /// envoyé que lorsque la vidéo, l'effet ou les réglages changent.
+    /// </summary>
+    private async Task PushWallVideoAsync()
+    {
+        if (_client == null) return;
+        await _pushLock.WaitAsync();
+        string? key = null;
+        try
+        {
+            if (_client == null) return;
+
+            var url = _config.WallpaperEnabled ? _wallpaperVideoUrl : null;
+            var effect = WallpaperTransitions.Pick(
+                _config.WallpaperTransition,
+                new Random(ThemeCss.StableHash(url ?? _wallpaperDataUri ?? string.Empty)));
+            var scrim = ThemeCss.Resolve(_config).Deep.HexAlpha(Math.Clamp(_config.WallpaperDim, 0, 0.95));
+            var blur = Math.Clamp(_config.WallpaperBlur, 0, 40);
+
+            key = WallpaperVideo.Key(url, effect, _config.WallpaperTransitionMs, scrim, blur);
+            if (string.Equals(key, _wallVideoKey, StringComparison.Ordinal)) return;
+
+            var script = WallpaperVideo.BuildScript(
+                url, effect, _config.WallpaperTransitionMs, scrim, blur);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var result = await _client.EvaluateAsync(script, cts.Token);
+            _wallVideoKey = key;
+            if (result is null)
+            {
+                SetStatus(StatusKind.Warn, "Vidéo de fond : le script a été refusé par OpenCode");
+            }
+        }
+        catch (Exception ex)
+        {
+            // La vidéo est un bonus : une erreur ici ne doit pas couper le thème.
+            if (key is not null) _wallVideoKey = key;
+            SetStatus(StatusKind.Warn, "Vidéo de fond non appliquée (" + ex.Message + ")");
         }
         finally
         {
@@ -1427,6 +1571,7 @@ public partial class MainWindow : Window
         _appliedWallKenBurns = null;
         _wallApplied = false;
         _chanKey = null;
+        _wallVideoKey = null;
         _client.Disconnected += () =>
         {
             if (ReferenceEquals(_client, client)) _client = null;
@@ -1434,6 +1579,7 @@ public partial class MainWindow : Window
         };
         await PrepareWallpaperAsync();
         await PushAsync(ThemeCss.Resolve(_config));
+        await PushWallVideoAsync();
         await PushChanAsync();
         SetStatus(StatusKind.Ok, "Connecté — thème appliqué");
     }
@@ -1504,6 +1650,7 @@ public partial class MainWindow : Window
             {
                 await PrepareWallpaperAsync();
                 await PushAsync(ThemeCss.Resolve(_config));
+                await PushWallVideoAsync();
                 SaveConfig();
             }
         }
@@ -1827,4 +1974,41 @@ public partial class MainWindow : Window
     private void MinBtn_Click(object sender, RoutedEventArgs e) => HideToTray(showHint: false);
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
+
+    // ------------------------------------------------------------------ listes déroulantes
+
+    /// <summary>
+    /// Ouvre une liste déroulante en refermant les autres : sans cela, deux
+    /// volets pouvaient rester ouverts et se superposer.
+    /// </summary>
+    private void OnComboBoxDropDownOpened(object? sender, EventArgs e)
+    {
+        if (sender is ComboBox opened) CloseComboBoxes(this, opened);
+    }
+
+    private static IEnumerable<ComboBox> FindComboBoxes(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is ComboBox combo) yield return combo;
+            if (child is DependencyObject node)
+            {
+                foreach (var nested in FindComboBoxes(node)) yield return nested;
+            }
+        }
+    }
+
+    private static void CloseComboBoxes(DependencyObject root, ComboBox? keep)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ComboBox combo && !ReferenceEquals(combo, keep) && combo.IsDropDownOpen)
+            {
+                combo.IsDropDownOpen = false;
+            }
+            CloseComboBoxes(child, keep);
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -12,8 +13,15 @@ public sealed class PreviewControl : FrameworkElement
     private ResolvedPalette? _palette;
     private ImageSource? _wallpaper;
     private ImageSource? _previousWallpaper;
+    private MediaPlayer? _videoPlayer;
+    private string? _videoPath;
     private double _wallpaperDim = 0.45;
     private double _wallpaperPanelOpacity = 0.88;
+
+    public PreviewControl()
+    {
+        Unloaded += (_, _) => CloseVideo();
+    }
 
     public static readonly DependencyProperty TransitionProgressProperty =
         DependencyProperty.Register(nameof(TransitionProgress), typeof(double), typeof(PreviewControl),
@@ -81,6 +89,64 @@ public sealed class PreviewControl : FrameworkElement
         BeginAnimation(TransitionProgressProperty, anim);
     }
 
+    /// <summary>Vidéo de fond d'écran lue dans l'aperçu (null pour une image).</summary>
+    public string? VideoPath
+    {
+        get => _videoPath;
+        set
+        {
+            if (string.Equals(_videoPath, value, StringComparison.OrdinalIgnoreCase)) return;
+            _videoPath = value;
+            CloseVideo();
+
+            if (!string.IsNullOrWhiteSpace(value) && File.Exists(value))
+            {
+                try
+                {
+                    var player = new MediaPlayer { IsMuted = true, Volume = 0, ScrubbingEnabled = true };
+                    player.MediaEnded += (_, _) =>
+                    {
+                        try
+                        {
+                            player.Position = TimeSpan.Zero;
+                            player.Play();
+                        }
+                        catch
+                        {
+                            // média fermé entre-temps
+                        }
+                    };
+                    player.MediaFailed += (_, _) =>
+                    {
+                        if (ReferenceEquals(_videoPlayer, player)) _videoPlayer = null;
+                        try { player.Close(); } catch { }
+                        InvalidateVisual();
+                    };
+                    player.Open(new Uri(value));
+                    player.Play();
+                    _videoPlayer = player;
+                }
+                catch
+                {
+                    _videoPlayer = null;
+                }
+            }
+
+            InvalidateVisual();
+        }
+    }
+
+    private void CloseVideo()
+    {
+        var player = _videoPlayer;
+        _videoPlayer = null;
+        if (player is null) return;
+        try { player.Stop(); } catch { }
+        try { player.Close(); } catch { }
+    }
+
+    private bool HasWallpaper => _wallpaper != null || _videoPlayer != null;
+
     public double WallpaperDim
     {
         get => _wallpaperDim;
@@ -110,7 +176,7 @@ public sealed class PreviewControl : FrameworkElement
     /// <summary>Remplissage d'un panneau : translucide quand un fond d'écran est actif.</summary>
     private Brush Surf(Rgb c)
     {
-        if (_wallpaper == null) return B(c);
+        if (!HasWallpaper) return B(c);
         var a = (byte)Math.Round(Math.Clamp(_wallpaperPanelOpacity, 0.15, 1.0) * 255);
         return BA(c, a);
     }
@@ -129,9 +195,23 @@ public sealed class PreviewControl : FrameworkElement
 
         dc.DrawRectangle(B(p.Deep), null, new Rect(0, 0, w, h));
 
-        if (_wallpaper != null)
+        if (HasWallpaper)
         {
-            DrawWallpaperLayers(dc, w, h);
+            // L'image (ou l'ancienne image, en poster) est peinte d'abord ; la
+            // vidéo vient par-dessus quand le fond courant est une vidéo.
+            if (_wallpaper != null) DrawWallpaperLayers(dc, w, h);
+
+            if (_videoPlayer != null)
+            {
+                try
+                {
+                    dc.DrawVideo(_videoPlayer, new Rect(0, 0, w, h));
+                }
+                catch
+                {
+                    // Média pas encore prêt : le poster reste visible.
+                }
+            }
 
             var dim = Math.Clamp(_wallpaperDim, 0, 0.95);
             if (dim > 0.001)

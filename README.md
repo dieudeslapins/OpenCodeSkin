@@ -20,6 +20,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Injection permanente** : reconnexion automatique, réinjection après rechargement d'OpenCode, préparation automatique de `app.asar` quand OpenCode est fermé.
 - **Lancement normal d'OpenCode** : une fois le mode injection activé, ouvrir OpenCode depuis son raccourci habituel suffit — le thème et le fond d'écran s'appliquent tout seuls.
 - **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
+- **Menus corrigés** : les listes déroulantes du paramétrage s'ouvrent en accordéon, et les sous-menus du menu hamburger d'OpenCode (Fichier, Édition, Affichage…) ne se superposent plus quand on passe de l'un à l'autre.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
 - **Raccourci « invisible »** (icône transparente) et **démarrage avec Windows** pour garder l'injection active.
 
@@ -36,9 +37,11 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
    - OpenCode doit être fermé : l'injecteur le ferme lui-même.
    - Une sauvegarde `app.asar.ocx-backup` est créée automatiquement.
 3. Après l'activation initiale, tu peux ouvrir OpenCode normalement depuis son raccourci. Tant que OpenCode Skin reste ouvert, il le détecte, établit la connexion automatiquement et applique le thème. Si OpenCode tournait déjà avant l'activation (donc sans le canal de debug), une notification te demande de le fermer et de le rouvrir ; le bouton **« Appliquer à OpenCode »** permet aussi de le relancer.
-4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct. Les listes déroulantes s'ouvrent en accordéon : ouvrir l'une referme automatiquement la précédente.
+4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct. Les listes déroulantes s'ouvrent en accordéon : ouvrir l'une referme automatiquement la précédente. Dans OpenCode, les sous-menus du menu hamburger (Fichier, Édition, Affichage…) se comportent de la même façon : passer d'un onglet à l'autre referme le volet précédent.
 5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images / vidéos… »**, puis choisis une image ou une vidéo dans la **galerie défilante** (vignettes cliquables, croix pour retirer) et règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
 6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage.
+
+> Si `dist\OpenCodeSkin.exe` est absent (archive du code sans compilation), `Démarrer OpenCode Skin.bat` compile l'application automatiquement quand le **SDK .NET 8** est installé. Sinon, il indique où récupérer l'exécutable déjà compilé (archive `OpenCodeSkin-win-x64` des GitHub Actions) et où le placer.
 
 > OpenCode Skin doit rester ouvert (fenêtre ou zone de notification) pour surveiller les ouvertures d'OpenCode et appliquer le thème.
 
@@ -137,6 +140,7 @@ Aucun fichier de configuration d'OpenCode n'est modifié.
 | Le fond d'écran est trop sombre / le texte illisible | Baisse le **voile de lisibilité** ou monte l'**opacité des panneaux**. |
 | Windows Defender / antivirus réagit | Le patch binaire d'`app.asar` peut être signalé ; le code source complet est dans `src/`. |
 | Le raccourci invisible ne s'ouvre pas | Vérifie que `OpenCodeSkin.exe` n'a pas été déplacé depuis la création du raccourci, puis recrée-le. |
+| Le `.bat` dit que `dist\OpenCodeSkin.exe` est absent | L'archive ne contient que les sources. Installe le **SDK .NET 8** puis relance le `.bat` (il compile), ou télécharge `OpenCodeSkin-win-x64` dans l'onglet **Actions** du dépôt et copie `OpenCodeSkin.exe` dans `dist\`. |
 
 ## Compiler depuis les sources
 
@@ -156,6 +160,7 @@ src/OpenCodeSkin/
   Core/WallpaperMediaServer.cs serveur HTTP local qui sert les vidéos (Range)
   Core/WallpaperVideo.cs  couche vidéo du fond d'écran (script injecté)
   Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
+  Core/MenuFix.cs         correction des sous-menus du menu hamburger d'OpenCode
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
   Core/CdpClient.cs       client DevTools minimal

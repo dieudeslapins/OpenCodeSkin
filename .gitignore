@@ -1,7 +1,10 @@
 ﻿# Sorties de compilation
 bin/
 obj/
-dist/
+# dist/ est ignoré sauf l'exécutable : l'archive du dépôt doit pouvoir
+# démarrer sans compilation (le .bat le remplace sinon).
+dist/*
+!dist/OpenCodeSkin.exe
 publish/
 
 # Visual Studio / Rider

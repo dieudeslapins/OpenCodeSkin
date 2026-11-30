@@ -60,6 +60,7 @@ public partial class MainWindow : Window
     private bool? _appliedWallKenBurns;
     private bool _wallApplied;
     private string? _chanKey;
+    private string? _menuFixKey;
     private readonly Dictionary<string, ImageSource?> _thumbCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(Border Tile, int Index)> _wallpaperTiles = new();
     private int _wallpaperTileCount = -1;
@@ -808,6 +809,8 @@ public partial class MainWindow : Window
                 ? ""
                 : " && (window.__ocxChan && window.__ocxChan.key===" +
                   JsonSerializer.Serialize(chanKey) + ")";
+            var menuCheck = " && window.__ocxMenuFix && window.__ocxMenuFix.key===" +
+                            JsonSerializer.Serialize(MenuFix.Key);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var state = await _client.EvaluateAsync(
                 "(() => { const s=document.getElementById('ocx-style');" +
@@ -817,6 +820,7 @@ public partial class MainWindow : Window
                 " && document.documentElement.dataset.ocxWallpaper==='" + wantWallpaper + "'" +
                 " && ('" + wantWallpaper + "'!=='1' || (!!w || !!v))" +
                 chanCheck +
+                menuCheck +
                 " && s.textContent.length>20 ? 'ok' : 'missing'; })()",
                 cts.Token);
 
@@ -824,9 +828,11 @@ public partial class MainWindow : Window
             {
                 _chanKey = null;
                 _wallVideoKey = null;
+                _menuFixKey = null;
                 await PushAsync(ThemeCss.Resolve(_config));
                 await PushWallVideoAsync();
                 await PushChanAsync();
+                await PushMenuFixAsync();
             }
         }
         catch
@@ -1539,6 +1545,39 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Installe (ou rafraîchit) le correctif des sous-menus du menu hamburger.
+    /// Le script est idempotent : le renvoyer ne recrée rien.
+    /// </summary>
+    private async Task PushMenuFixAsync()
+    {
+        if (_client == null) return;
+        await _pushLock.WaitAsync();
+        try
+        {
+            if (_client == null) return;
+            if (string.Equals(_menuFixKey, MenuFix.Key, StringComparison.Ordinal)) return;
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var result = await _client.EvaluateAsync(MenuFix.Script, cts.Token);
+            _menuFixKey = MenuFix.Key;
+            if (result is null)
+            {
+                SetStatus(StatusKind.Warn, "Sous-menus : le correctif a été refusé par OpenCode");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Le correctif est un bonus : une erreur ici ne doit pas couper le thème.
+            _menuFixKey = MenuFix.Key;
+            SetStatus(StatusKind.Warn, "Sous-menus non corrigés (" + ex.Message + ")");
+        }
+        finally
+        {
+            _pushLock.Release();
+        }
+    }
+
     private async Task<bool> TryQuickAttachAsync()
     {
         if (_app == null) return false;
@@ -1572,6 +1611,7 @@ public partial class MainWindow : Window
         _wallApplied = false;
         _chanKey = null;
         _wallVideoKey = null;
+        _menuFixKey = null;
         _client.Disconnected += () =>
         {
             if (ReferenceEquals(_client, client)) _client = null;
@@ -1581,6 +1621,7 @@ public partial class MainWindow : Window
         await PushAsync(ThemeCss.Resolve(_config));
         await PushWallVideoAsync();
         await PushChanAsync();
+        await PushMenuFixAsync();
         SetStatus(StatusKind.Ok, "Connecté — thème appliqué");
     }
 

@@ -250,7 +250,9 @@ public static class WallpaperTransitions
     {
         var normalized = Normalize(value);
         if (normalized != Random) return normalized;
-        var pool = new[] { Fade, FadeBlack, Zoom, Slide, Cut };
+        // La coupe franche n'est jamais tirée : « aléatoire » doit toujours
+        // produire une transition animée.
+        var pool = new[] { Fade, FadeBlack, Zoom, Slide };
         return pool[rng.Next(pool.Length)];
     }
 

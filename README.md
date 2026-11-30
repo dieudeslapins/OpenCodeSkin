@@ -73,7 +73,7 @@ Chaque changement de fond peut être animé. Le réglage **« Transition entre l
 | **Zoom avant** | le nouveau fond arrive légèrement agrandi et se stabilise |
 | **Glissement latéral** | le nouveau fond glisse par-dessus l'ancien, qui s'efface en sortant |
 | **Coupe franche** | changement instantané, sans animation |
-| **Aléatoire à chaque fond** | un effet est tiré pour chaque nouveau fond |
+| **Aléatoire à chaque fond** | un effet animé est tiré pour chaque nouveau fond (jamais la coupe franche) |
 
 La **durée de la transition** se règle de 200 ms à 4 s. L'option **« Zoom lent (Ken Burns) »** ajoute un très léger zoom continu sur l'image affichée (désactivé avec les effets *Zoom* et *Glissement*, qui utilisent déjà la mise à l'échelle ; sans effet sur les vidéos).
 

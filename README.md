@@ -22,6 +22,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
 - **Menus corrigés** : les listes déroulantes du paramétrage s'ouvrent en accordéon, et les sous-menus du menu hamburger d'OpenCode (Fichier, Édition, Affichage…) ne se superposent plus quand on passe de l'un à l'autre.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
+- **Icône dédiée** (fenêtre de code repeinte au rouleau) dans l'exécutable, la fenêtre de paramétrage et la zone de notification.
 - **Raccourci « invisible »** (icône transparente) et **démarrage avec Windows** pour garder l'injection active.
 
 ## Pré-requis
@@ -161,6 +162,7 @@ src/OpenCodeSkin/
   Core/WallpaperVideo.cs  couche vidéo du fond d'écran (script injecté)
   Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
   Core/MenuFix.cs         correction des sous-menus du menu hamburger d'OpenCode
+  Assets/app.ico          icône de l'application (exe, fenêtre, zone de notification)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
   Core/CdpClient.cs       client DevTools minimal

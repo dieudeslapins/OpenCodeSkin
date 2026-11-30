@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:OpenCodeSkin.Ui"
         Title="OpenCode Skin" Width="1200" Height="780" MinWidth="980" MinHeight="660"
+        Icon="Assets/app.ico"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
         ShowInTaskbar="False"
         Background="#0d0e13" Foreground="#e7e9f3" FontFamily="Segoe UI"

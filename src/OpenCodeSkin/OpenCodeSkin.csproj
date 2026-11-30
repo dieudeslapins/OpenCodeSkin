@@ -9,13 +9,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>OpenCodeSkin</AssemblyName>
     <RootNamespace>OpenCodeSkin</RootNamespace>
-    <ApplicationIcon></ApplicationIcon>
-    <Version>1.6.2</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.6.3</Version>
     <SatelliteResourceLanguages>fr;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\chan\*.gif" />
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
   <ItemGroup>

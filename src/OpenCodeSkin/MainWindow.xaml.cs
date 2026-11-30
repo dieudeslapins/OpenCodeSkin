@@ -1877,6 +1877,25 @@ public partial class MainWindow : Window
 
     private static Drawing.Icon LoadTrayIcon()
     {
+        // L'icône embarquée contient toutes les tailles : on prend celle de la
+        // zone de notification pour éviter le flou d'une réduction depuis 32 px.
+        try
+        {
+            var resource = Application.GetResourceStream(
+                new Uri("pack://application:,,,/Assets/app.ico"));
+            if (resource?.Stream is { } stream)
+            {
+                using (stream)
+                {
+                    return new Drawing.Icon(stream, WinForms.SystemInformation.SmallIconSize);
+                }
+            }
+        }
+        catch
+        {
+            // on retombe sur l'icône de l'exécutable
+        }
+
         try
         {
             var exe = Environment.ProcessPath;

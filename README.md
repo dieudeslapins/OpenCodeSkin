@@ -100,7 +100,7 @@ Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCod
 
 Dans les réglages, coche **« Activer le contrôle depuis le téléphone »** (section *Télécommande téléphone*). L'application affiche alors :
 
-- l'**adresse** à ouvrir sur le téléphone (par exemple `http://192.168.1.42:8787/`) et un **QR code** à scanner ;
+- l'**adresse** à ouvrir sur le téléphone (par exemple `http://192.168.1.42:8787/`) et un **QR code** à scanner. L'adresse choisie est celle de la carte Wi-Fi ou Ethernet connectée au réseau (celle qui a une passerelle) : les cartes virtuelles comme VirtualBox, Hyper-V, WSL ou un VPN sont ignorées ;
 - un **code PIN à 6 chiffres**, généré automatiquement (bouton **« Nouveau PIN »** pour en changer, **« Copier l'adresse »** pour copier l'URL).
 
 Le serveur n'écoute que sur le **réseau local** : seules les adresses privées (192.168.x.x, 10.x.x.x, 172.16–31.x.x, lien-local, localhost) sont acceptées, il n'y a **aucun tunnel**. Le téléphone doit donc être connecté au même Wi-Fi ou réseau que le PC. Le code PIN est obligatoire : après 5 essais faux, l'adresse est bloquée 30 secondes. Une session reste ouverte 12 heures (cookie `HttpOnly`), puis le PIN est redemandé ; le bouton **« Verrouiller »** de la page ferme la session immédiatement.
@@ -188,7 +188,7 @@ Aucun fichier de configuration d'OpenCode n'est modifié.
 | Windows Defender / antivirus réagit | Le patch binaire d'`app.asar` peut être signalé ; le code source complet est dans `src/`. |
 | Le raccourci invisible ne s'ouvre pas | Vérifie que `OpenCodeSkin.exe` n'a pas été déplacé depuis la création du raccourci, puis recrée-le. |
 | Le `.bat` dit que `dist\OpenCodeSkin.exe` est absent | L'archive ne contient que les sources. Installe le **SDK .NET 8** puis relance le `.bat` (il compile), ou télécharge `OpenCodeSkin-win-x64` dans l'onglet **Actions** du dépôt et copie `OpenCodeSkin.exe` dans `dist\`. |
-| Le téléphone n'ouvre pas l'adresse | Vérifie que le téléphone est sur le même Wi-Fi que le PC, que le pare-feu Windows autorise `OpenCodeSkin.exe` sur les réseaux privés, et que le serveur est actif (adresse et port affichés dans les réglages). |
+| Le téléphone affiche « site inaccessible » | Vérifie que le téléphone est sur le même Wi-Fi que le PC et que l'adresse affichée est bien celle du Wi-Fi (192.168.1.x en général, pas une adresse virtuelle type 192.168.56.x), que le pare-feu Windows autorise `OpenCodeSkin.exe` sur les réseaux privés, et que le serveur est actif (adresse et port affichés dans les réglages). |
 | La page téléphone dit « PC injoignable » | L'application s'est fermée ou a changé de port : rouvre l'adresse affichée dans les réglages. |
 | « Code PIN incorrect » puis blocage | Après 5 erreurs, patiente 30 secondes ou génère un nouveau PIN dans les réglages. |
 | La session est « occupée » | OpenCode est encore en train de répondre : attends la fin, ou utilise **Arrêter** sur le téléphone. |

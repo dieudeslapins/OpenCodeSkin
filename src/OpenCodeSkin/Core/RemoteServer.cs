@@ -511,7 +511,28 @@ public sealed class RemoteServer : IDisposable
         return false;
     }
 
-    /// <summary>Meilleure adresse IPv4 privée de la machine pour joindre le PC depuis un téléphone.</summary>
+    private static bool IsVirtualAdapter(NetworkInterface ni)
+    {
+        var text = (ni.Description ?? "") + " " + (ni.Name ?? "");
+        string[] tokens =
+        {
+            "virtual", "virtualbox", "host-only", "hyper-v", "vethernet", "vmware",
+            "wsl", "docker", "bluetooth", "zerotier", "tailscale", "wireguard",
+            "openvpn", "tap-windows", "wintun", "vpn", "parallels", "npcap",
+        };
+        foreach (var token in tokens)
+        {
+            if (text.Contains(token, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Adresse IPv4 privée de la machine pour joindre le PC depuis un téléphone.
+    /// On privilégie l'interface qui porte la passerelle par défaut (le vrai
+    /// Wi-Fi ou Ethernet du réseau) et on écarte les cartes virtuelles
+    /// (VirtualBox, Hyper-V, WSL, VPN...), souvent injoignables depuis le téléphone.
+    /// </summary>
     public static string? GetLanAddress()
     {
         try
@@ -522,10 +543,17 @@ public sealed class RemoteServer : IDisposable
                 if (ni.OperationalStatus != OperationalStatus.Up) continue;
                 if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 if (ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                var props = ni.GetIPProperties();
+                var hasGateway = props.GatewayAddresses.Any(g =>
+                    g.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !g.Address.Equals(IPAddress.Any) &&
+                    !g.Address.Equals(IPAddress.None));
                 var typeScore = ni.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet
                     ? 0
                     : 10;
-                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                var virtualScore = IsVirtualAdapter(ni) ? 500 : 0;
+                var gatewayScore = hasGateway ? 0 : 200;
+                foreach (var ua in props.UnicastAddresses)
                 {
                     var ip = ua.Address;
                     if (ip.AddressFamily != AddressFamily.InterNetwork) continue;
@@ -536,7 +564,7 @@ public sealed class RemoteServer : IDisposable
                         : s.StartsWith("10.", StringComparison.Ordinal) ? 1
                         : s.StartsWith("172.", StringComparison.Ordinal) ? 2
                         : 5;
-                    candidates.Add((typeScore + netScore, s));
+                    candidates.Add((gatewayScore + virtualScore + typeScore + netScore, s));
                 }
             }
             return candidates.OrderBy(c => c.Score).Select(c => c.Ip).FirstOrDefault();

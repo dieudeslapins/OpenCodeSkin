@@ -73,15 +73,7 @@ public partial class MainWindow : Window
     private uint _showSettingsMessage;
     private bool _hotkeyRegistered;
 
-    private static string ConfigPath
-    {
-        get
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpenCodeSkin");
-            Directory.CreateDirectory(dir);
-            return Path.Combine(dir, "skin.json");
-        }
-    }
+    private static string ConfigPath => AppPaths.ConfigPath;
 
     public MainWindow()
     {
@@ -143,6 +135,7 @@ public partial class MainWindow : Window
             _wallpaperTimer.Stop();
             _heartbeatTimer.Stop();
             _watchTimer.Stop();
+            StopRemoteServer();
             UnregisterWindowHooks();
             DisposeTray();
             WallpaperMediaServer.Instance.Dispose();
@@ -178,10 +171,11 @@ public partial class MainWindow : Window
 
             _app = OpenCodeApp.Detect();
             var ownVersion = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
+            var portableTag = AppPaths.IsPortable ? " · portable" : "";
             VersionText.Text = _app != null
                 ? "OpenCode " + (FileVersionInfo.GetVersionInfo(_app.ExePath).FileVersion ?? "?") +
-                  " · injecteur " + ownVersion
-                : "Injecteur " + ownVersion;
+                  " · injecteur " + ownVersion + portableTag
+                : "Injecteur " + ownVersion + portableTag;
 
             BuildPresets();
             BuildColorRows();
@@ -191,6 +185,7 @@ public partial class MainWindow : Window
             PopulateChanCharacters();
             ApplyConfigToUi();
             WireWallpaperUi();
+            WireRemoteUi();
 
             // Lecture de l'index asar hors du thread d'interface : sur un
             // démarrage à froid, l'archive de 240 Mo peut être lente.
@@ -198,6 +193,7 @@ public partial class MainWindow : Window
 
             _ready = true;
             RefreshPatchUi();
+            StartRemoteIfEnabled();
 
             await PrepareWallpaperAsync(force: true);
             Preview.Palette = ThemeCss.Resolve(_config);
@@ -258,8 +254,10 @@ public partial class MainWindow : Window
         }
         AutoEnableToggle.IsChecked = _config.AutoEnableInjection;
         AutoStartToggle.IsChecked = ShortcutManager.IsStartupEnabled;
+        RemoteToggle.IsChecked = _config.RemoteEnabled;
         UpdateWallpaperLabels();
         UpdateChanHint();
+        RefreshRemoteUi();
     }
 
     private void PopulateChanCharacters()
@@ -1787,6 +1785,7 @@ public partial class MainWindow : Window
         _wallpaperError = null;
         PopulateFonts();
         ApplyConfigToUi();
+        SyncRemoteServer();
         RefreshWallpaperUi();
         RestartWallpaperTimer();
         await RecomputeAsync();

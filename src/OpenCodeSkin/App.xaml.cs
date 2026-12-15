@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using OpenCodeSkin.Core;
 
 namespace OpenCodeSkin;
 
@@ -33,7 +34,12 @@ public partial class App : System.Windows.Application
             StartInBackground = args.Any(a =>
                 string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
 
-            _instanceMutex = new Mutex(true, @"Local\OpenCodeSkin.SingleInstance", out var createdNew);
+            // Le mode portable utilise son propre verrou : il peut tourner à côté
+            // d'une installation classique sans lui voler son instance.
+            var mutexName = AppPaths.IsPortable
+                ? @"Local\OpenCodeSkin.Portable.SingleInstance"
+                : @"Local\OpenCodeSkin.SingleInstance";
+            _instanceMutex = new Mutex(true, mutexName, out var createdNew);
             if (!createdNew)
             {
                 // Une instance tourne déjà : on lui demande d'afficher le paramétrage.

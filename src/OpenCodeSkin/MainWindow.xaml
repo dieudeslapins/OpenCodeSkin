@@ -274,6 +274,46 @@
                                  AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                  FontSize="11" />
 
+                        <TextBlock Text="TÉLÉCOMMANDE TÉLÉPHONE (RÉSEAU LOCAL)" Style="{StaticResource SectionTitle}"
+                                   Margin="0,16,0,8" />
+                        <CheckBox x:Name="RemoteToggle" Style="{StaticResource DarkCheck}"
+                                  Content="Activer le contrôle depuis le téléphone" />
+                        <StackPanel x:Name="RemoteOptions">
+                            <TextBlock x:Name="RemoteStatusText" Text="Arrêtée" FontSize="11"
+                                       Foreground="#8b90a6" Margin="0,4,0,6" />
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="132" Height="132" CornerRadius="10" Background="#ffffff"
+                                        Padding="4" Margin="0,0,10,0" VerticalAlignment="Top">
+                                    <Image x:Name="RemoteQrImage" Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Adresse à ouvrir sur le téléphone" FontSize="10.5"
+                                               Foreground="#7d8298" />
+                                    <TextBox x:Name="RemoteUrlBox" Style="{StaticResource DarkTextBox}"
+                                             IsReadOnly="True" FontSize="11" Padding="6,4" Margin="0,3,0,8"
+                                             Text="—" />
+                                    <TextBlock Text="Code PIN" FontSize="10.5" Foreground="#7d8298" />
+                                    <TextBlock x:Name="RemotePinText" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="#7aa2f7" FontFamily="Cascadia Mono, Consolas"
+                                               Margin="0,1,0,8" Text="— — — — — —" />
+                                    <WrapPanel>
+                                        <Button x:Name="RemoteCopyBtn" Style="{StaticResource ChipButton}"
+                                                Content="Copier l'adresse" Margin="0,0,6,4" />
+                                        <Button x:Name="RemoteNewPinBtn" Style="{StaticResource ChipButton}"
+                                                Content="Nouveau PIN" Margin="0,0,0,4" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock x:Name="RemoteWarnText" FontSize="10.5" Foreground="#7d8298"
+                                       TextWrapping="Wrap"
+                                       Text="Réseau local uniquement, sans tunnel : le téléphone doit être sur le même Wi-Fi ou réseau que le PC. Un code PIN à 6 chiffres protège l'accès." />
+                        </StackPanel>
+
                         <TextBlock Text="INJECTION &amp; RACCOURCIS" Style="{StaticResource SectionTitle}"
                                    Margin="0,16,0,8" />
                         <CheckBox x:Name="AutoEnableToggle" Style="{StaticResource DarkCheck}"

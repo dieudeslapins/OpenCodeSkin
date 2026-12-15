@@ -22,6 +22,8 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
 - **Menus corrigés** : les listes déroulantes du paramétrage s'ouvrent en accordéon, et les sous-menus du menu hamburger d'OpenCode (Fichier, Édition, Affichage…) ne se superposent plus quand on passe de l'un à l'autre.
 - **Favoris** : une étoile sur chaque session (liste de l'accueil et en-tête de la conversation) et un onglet **★ Favoris** en haut de l'accueil qui regroupe les sessions favorites par projet. Les projets favoris sont épinglés en tête de la liste des projets. Les favoris sont conservés d'une session à l'autre.
+- **Télécommande téléphone** : depuis un téléphone sur le **même réseau local**, ouvre une petite page web protégée par **code PIN à 6 chiffres** (adresse + QR code dans les réglages). Tu peux y lancer une demande sur **une ou plusieurs sessions**, suivre les réponses en direct, changer de session et **répondre aux questions à choix multiples** d'OpenCode.
+- **Mode portable** : en plaçant un fichier marqueur `portable` à côté de l'exécutable, la configuration et les GIF sont stockés dans un dossier `data` voisin de l'exe — rien n'est écrit dans `%APPDATA%`.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
 - **Icône dédiée** (fenêtre de code repeinte au rouleau) dans l'exécutable, la fenêtre de paramétrage et la zone de notification.
 - **Raccourci « invisible »** (icône transparente) et **démarrage avec Windows** pour garder l'injection active.
@@ -41,7 +43,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 3. Après l'activation initiale, tu peux ouvrir OpenCode normalement depuis son raccourci. Tant que OpenCode Skin reste ouvert, il le détecte, établit la connexion automatiquement et applique le thème. Si OpenCode tournait déjà avant l'activation (donc sans le canal de debug), une notification te demande de le fermer et de le rouvrir ; le bouton **« Appliquer à OpenCode »** permet aussi de le relancer.
 4. Modifie les couleurs, la police, les arrondis : l'aperçu et OpenCode se mettent à jour en direct. Les listes déroulantes s'ouvrent en accordéon : ouvrir l'une referme automatiquement la précédente. Dans OpenCode, les sous-menus du menu hamburger (Fichier, Édition, Affichage…) se comportent de la même façon : passer d'un onglet à l'autre referme le volet précédent.
 5. Pour un fond d'écran : coche **« Activer un fond d'écran »**, clique sur **« Ajouter des images / vidéos… »**, puis choisis une image ou une vidéo dans la **galerie défilante** (vignettes cliquables, croix pour retirer) et règle le diaporama (durée, ordre aléatoire), la **transition**, le voile, le flou et l'opacité des panneaux.
-6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage.
+6. Les réglages sont sauvegardés dans `%APPDATA%\OpenCodeSkin\skin.json` et rechargés au prochain démarrage (ou dans `data\skin.json` à côté de l'exe en **mode portable**, voir plus bas).
 
 > Si `dist\OpenCodeSkin.exe` est absent (archive du code sans compilation), `Démarrer OpenCode Skin.bat` compile l'application automatiquement quand le **SDK .NET 8** est installé. Sinon, il indique où récupérer l'exécutable déjà compilé (archive `OpenCodeSkin-win-x64` des GitHub Actions) et où le placer.
 
@@ -92,7 +94,37 @@ Un personnage animé est posé sur le haut de la barre de saisie d'OpenCode (ses
 - il est transparent (pas de cadre) et mesure 192 px, puis grandit de 24 px par ligne de ta demande, jusqu'à 288 px ;
 - survole-le et clique sur le **×** pour le retirer, ou décoche **« Afficher un personnage quand j'écris »** dans les réglages pour le désactiver complètement.
 
-Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin. Une nouvelle version de l'application rafraîchit les GIF embarqués (les tiens sont donc à recopier après une mise à jour).
+Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` (ou `data\chan` en mode portable) au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin. Une nouvelle version de l'application rafraîchit les GIF embarqués (les tiens sont donc à recopier après une mise à jour).
+
+## Télécommande depuis le téléphone
+
+Dans les réglages, coche **« Activer le contrôle depuis le téléphone »** (section *Télécommande téléphone*). L'application affiche alors :
+
+- l'**adresse** à ouvrir sur le téléphone (par exemple `http://192.168.1.42:8787/`) et un **QR code** à scanner ;
+- un **code PIN à 6 chiffres**, généré automatiquement (bouton **« Nouveau PIN »** pour en changer, **« Copier l'adresse »** pour copier l'URL).
+
+Le serveur n'écoute que sur le **réseau local** : seules les adresses privées (192.168.x.x, 10.x.x.x, 172.16–31.x.x, lien-local, localhost) sont acceptées, il n'y a **aucun tunnel**. Le téléphone doit donc être connecté au même Wi-Fi ou réseau que le PC. Le code PIN est obligatoire : après 5 essais faux, l'adresse est bloquée 30 secondes. Une session reste ouverte 12 heures (cookie `HttpOnly`), puis le PIN est redemandé ; le bouton **« Verrouiller »** de la page ferme la session immédiatement.
+
+Depuis la page du téléphone :
+
+- **Sessions** : liste des onglets ouverts dans OpenCode, avec leur activité (● en cours). Touche une session pour l'afficher dans OpenCode. Coche une ou plusieurs cases pour envoyer la même demande à plusieurs sessions à la fois (la session d'origine est remise au premier plan après l'envoi ; une session occupée est signalée et ignorée).
+- **Conversation** : suit les derniers messages de la session active (rafraîchissement automatique toutes les 2 secondes).
+- **Questions** : quand OpenCode pose une question à choix multiples, elle apparaît sur le téléphone (titre, texte, options, réponse libre si proposée, question x/y). Touche une ou plusieurs réponses puis **Valider** ; une réponse libre s'écrit dans le champ prévu.
+- **Demande** : écris ton message en bas puis **Envoyer** (ou `Ctrl+Entrée`). Pendant qu'OpenCode travaille, le bouton **Arrêter** permet d'interrompre la réponse.
+
+La page est autonome (HTML/CSS/JS embarqués dans l'exécutable) et ne charge aucune ressource externe. Le port par défaut est **8787** ; s'il est occupé, le suivant libre est utilisé et l'adresse affichée est mise à jour. Le serveur redémarre automatiquement au lancement de l'application si l'option est restée cochée.
+
+> Le code PIN circule en clair sur le réseau local (HTTP sans TLS) : réserve cet usage à un réseau domestique de confiance et ne redirige pas le port sur Internet.
+
+## Mode portable
+
+Pour emporter OpenCode Skin sur une clé USB ou dans un dossier sans rien laisser dans `%APPDATA%` :
+
+1. copie `OpenCodeSkin.exe` dans un dossier accessible en écriture ;
+2. crée à côté un fichier vide nommé **`portable`** (ou `OpenCodeSkin.portable`) ;
+3. lance l'exécutable.
+
+La configuration (`skin.json`) et les GIF extraits (`chan\`) sont alors rangés dans le sous-dossier **`data`** créé à côté de l'exécutable. La mention **« portable »** apparaît dans la barre d'état. Sans le fichier marqueur, le comportement classique est conservé (`%APPDATA%\OpenCodeSkin`).
 
 ## Favoris
 
@@ -139,7 +171,7 @@ Aucun fichier de configuration d'OpenCode n'est modifié.
 - Ou manuellement : ferme OpenCode, puis remplace
   `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\app.asar`
   par `app.asar.ocx-backup`.
-- Les réglages se trouvent dans `%APPDATA%\OpenCodeSkin\skin.json`.
+- Les réglages se trouvent dans `%APPDATA%\OpenCodeSkin\skin.json` (ou `data\skin.json` en mode portable).
 
 ## Dépannage
 
@@ -154,6 +186,10 @@ Aucun fichier de configuration d'OpenCode n'est modifié.
 | Windows Defender / antivirus réagit | Le patch binaire d'`app.asar` peut être signalé ; le code source complet est dans `src/`. |
 | Le raccourci invisible ne s'ouvre pas | Vérifie que `OpenCodeSkin.exe` n'a pas été déplacé depuis la création du raccourci, puis recrée-le. |
 | Le `.bat` dit que `dist\OpenCodeSkin.exe` est absent | L'archive ne contient que les sources. Installe le **SDK .NET 8** puis relance le `.bat` (il compile), ou télécharge `OpenCodeSkin-win-x64` dans l'onglet **Actions** du dépôt et copie `OpenCodeSkin.exe` dans `dist\`. |
+| Le téléphone n'ouvre pas l'adresse | Vérifie que le téléphone est sur le même Wi-Fi que le PC, que le pare-feu Windows autorise `OpenCodeSkin.exe` sur les réseaux privés, et que le serveur est actif (adresse et port affichés dans les réglages). |
+| La page téléphone dit « PC injoignable » | L'application s'est fermée ou a changé de port : rouvre l'adresse affichée dans les réglages. |
+| « Code PIN incorrect » puis blocage | Après 5 erreurs, patiente 30 secondes ou génère un nouveau PIN dans les réglages. |
+| La session est « occupée » | OpenCode est encore en train de répondre : attends la fin, ou utilise **Arrêter** sur le téléphone. |
 
 ## Compiler depuis les sources
 
@@ -175,6 +211,10 @@ src/OpenCodeSkin/
   Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
   Core/MenuFix.cs         correction des sous-menus du menu hamburger d'OpenCode
   Core/Favorites.cs       étoiles et onglet Favoris des sessions et projets
+  Core/AppPaths.cs        chemins des données et détection du mode portable
+  Core/RemoteServer.cs    serveur HTTP local (LAN) + code PIN + cookie de session
+  Core/RemotePage.cs      page mobile française embarquée (HTML/CSS/JS)
+  Core/RemoteControl.cs   scripts CDP : sessions, envoi, messages, questions
   Assets/app.ico          icône de l'application (exe, fenêtre, zone de notification)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
@@ -182,6 +222,7 @@ src/OpenCodeSkin/
   Ui/PreviewControl.cs    rendu de l'aperçu (dessin vectoriel + fond d'écran)
   Ui/ColorRow.cs          ligne de couleur (nuancier + hex)
   MainWindow.xaml(.cs)    interface, diaporama, reconnexion, tray, hotkey
+  MainWindow.Remote.cs    API de la télécommande (état, envoi multi-sessions, réponses)
 dist/OpenCodeSkin.exe     version compilée
 ```
 

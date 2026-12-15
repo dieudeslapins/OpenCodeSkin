@@ -44,6 +44,11 @@ public sealed class SkinConfig : INotifyPropertyChanged
     private bool _autoEnableInjection = true;
     private bool _autoStart = true;
 
+    // ---- télécommande locale (téléphone sur le réseau local) ----
+    private bool _remoteEnabled;
+    private int _remotePort = 8787;
+    private string _remotePin = "";
+
     public string Name { get => _name; set => Set(ref _name, value); }
     public SkinMode Mode { get => _mode; set => Set(ref _mode, value); }
 
@@ -130,6 +135,21 @@ public sealed class SkinConfig : INotifyPropertyChanged
     /// <summary>Ajoute l'injecteur au démarrage de Windows (injection permanente).</summary>
     public bool AutoStart { get => _autoStart; set => Set(ref _autoStart, value); }
 
+    // ---- télécommande locale ----
+
+    /// <summary>Active le serveur de télécommande sur le réseau local.</summary>
+    public bool RemoteEnabled { get => _remoteEnabled; set => Set(ref _remoteEnabled, value); }
+
+    /// <summary>Port d'écoute préféré (le suivant libre est utilisé si besoin).</summary>
+    public int RemotePort
+    {
+        get => _remotePort;
+        set => Set(ref _remotePort, Math.Clamp(value, 1024, 65000));
+    }
+
+    /// <summary>Code PIN à 6 chiffres exigé sur le téléphone.</summary>
+    public string RemotePin { get => _remotePin; set => Set(ref _remotePin, value ?? ""); }
+
     [JsonIgnore]
     public bool HasWallpapers => Wallpapers.Count > 0;
 
@@ -180,6 +200,7 @@ public sealed class SkinConfig : INotifyPropertyChanged
         WallpaperDim = WallpaperDim, WallpaperPanelOpacity = WallpaperPanelOpacity,
         WallpaperBlur = WallpaperBlur, AutoEnableInjection = AutoEnableInjection,
         AutoStart = AutoStart,
+        RemoteEnabled = RemoteEnabled, RemotePort = RemotePort, RemotePin = RemotePin,
         ChanEnabled = ChanEnabled, ChanCharacter = ChanCharacter,
     };
 
@@ -214,6 +235,9 @@ public sealed class SkinConfig : INotifyPropertyChanged
         _chanCharacter = other.ChanCharacter;
         _autoEnableInjection = other.AutoEnableInjection;
         _autoStart = other.AutoStart;
+        _remoteEnabled = other.RemoteEnabled;
+        _remotePort = other.RemotePort;
+        _remotePin = other.RemotePin;
         NotifyAll();
     }
 }

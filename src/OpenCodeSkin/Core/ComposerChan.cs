@@ -44,7 +44,8 @@ public static class ChanCharacters
 
 /// <summary>
 /// GIF embarqués dans l'exécutable. Ils sont extraits dans
-/// <c>%APPDATA%\OpenCodeSkin\chan</c> au premier lancement, puis lus en data URI.
+/// <c>%APPDATA%\OpenCodeSkin\chan</c> (ou <c>data\chan</c> en mode portable)
+/// au premier lancement, puis lus en data URI.
 /// </summary>
 public static class ChanAssets
 {
@@ -52,9 +53,7 @@ public static class ChanAssets
     private static readonly object Gate = new();
     private static Dictionary<string, string>? _cache;
 
-    public static string Folder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "OpenCodeSkin", "chan");
+    public static string Folder => AppPaths.ChanDir;
 
     public static void EnsureInstalled()
     {

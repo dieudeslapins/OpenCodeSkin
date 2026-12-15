@@ -61,6 +61,7 @@ public partial class MainWindow : Window
     private bool _wallApplied;
     private string? _chanKey;
     private string? _menuFixKey;
+    private string? _favoritesKey;
     private readonly Dictionary<string, ImageSource?> _thumbCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(Border Tile, int Index)> _wallpaperTiles = new();
     private int _wallpaperTileCount = -1;
@@ -811,6 +812,8 @@ public partial class MainWindow : Window
                   JsonSerializer.Serialize(chanKey) + ")";
             var menuCheck = " && window.__ocxMenuFix && window.__ocxMenuFix.key===" +
                             JsonSerializer.Serialize(MenuFix.Key);
+            var favCheck = " && window.__ocxFavorites && window.__ocxFavorites.key===" +
+                           JsonSerializer.Serialize(Favorites.Key);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var state = await _client.EvaluateAsync(
                 "(() => { const s=document.getElementById('ocx-style');" +
@@ -821,6 +824,7 @@ public partial class MainWindow : Window
                 " && ('" + wantWallpaper + "'!=='1' || (!!w || !!v))" +
                 chanCheck +
                 menuCheck +
+                favCheck +
                 " && s.textContent.length>20 ? 'ok' : 'missing'; })()",
                 cts.Token);
 
@@ -829,10 +833,12 @@ public partial class MainWindow : Window
                 _chanKey = null;
                 _wallVideoKey = null;
                 _menuFixKey = null;
+                _favoritesKey = null;
                 await PushAsync(ThemeCss.Resolve(_config));
                 await PushWallVideoAsync();
                 await PushChanAsync();
                 await PushMenuFixAsync();
+                await PushFavoritesAsync();
             }
         }
         catch
@@ -1578,6 +1584,35 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task PushFavoritesAsync()
+    {
+        if (_client == null) return;
+        await _pushLock.WaitAsync();
+        try
+        {
+            if (_client == null) return;
+            if (string.Equals(_favoritesKey, Favorites.Key, StringComparison.Ordinal)) return;
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var result = await _client.EvaluateAsync(Favorites.Script, cts.Token);
+            _favoritesKey = Favorites.Key;
+            if (result is null)
+            {
+                SetStatus(StatusKind.Warn, "Favoris : le script a été refusé par OpenCode");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Les favoris sont un bonus : une erreur ici ne doit pas couper le thème.
+            _favoritesKey = Favorites.Key;
+            SetStatus(StatusKind.Warn, "Favoris non installés (" + ex.Message + ")");
+        }
+        finally
+        {
+            _pushLock.Release();
+        }
+    }
+
     private async Task<bool> TryQuickAttachAsync()
     {
         if (_app == null) return false;
@@ -1612,6 +1647,7 @@ public partial class MainWindow : Window
         _chanKey = null;
         _wallVideoKey = null;
         _menuFixKey = null;
+        _favoritesKey = null;
         _client.Disconnected += () =>
         {
             if (ReferenceEquals(_client, client)) _client = null;
@@ -1622,6 +1658,7 @@ public partial class MainWindow : Window
         await PushWallVideoAsync();
         await PushChanAsync();
         await PushMenuFixAsync();
+        await PushFavoritesAsync();
         SetStatus(StatusKind.Ok, "Connecté — thème appliqué");
     }
 

@@ -21,6 +21,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Lancement normal d'OpenCode** : une fois le mode injection activé, ouvrir OpenCode depuis son raccourci habituel suffit — le thème et le fond d'écran s'appliquent tout seuls.
 - **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
 - **Menus corrigés** : les listes déroulantes du paramétrage s'ouvrent en accordéon, et les sous-menus du menu hamburger d'OpenCode (Fichier, Édition, Affichage…) ne se superposent plus quand on passe de l'un à l'autre.
+- **Favoris** : une étoile sur chaque session (liste de l'accueil et en-tête de la conversation) et un onglet **★ Favoris** en haut de l'accueil qui regroupe les sessions favorites par projet. Les projets favoris sont épinglés en tête de la liste des projets. Les favoris sont conservés d'une session à l'autre.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
 - **Icône dédiée** (fenêtre de code repeinte au rouleau) dans l'exécutable, la fenêtre de paramétrage et la zone de notification.
 - **Raccourci « invisible »** (icône transparente) et **démarrage avec Windows** pour garder l'injection active.
@@ -93,6 +94,17 @@ Un personnage animé est posé sur le haut de la barre de saisie d'OpenCode (ses
 
 Les GIF sont embarqués dans l'exécutable puis extraits dans `%APPDATA%\OpenCodeSkin\chan` au premier lancement. Tu peux les remplacer par les tiens en gardant les mêmes noms (`deepseek-chan-idle.gif`, `deepseek-chan-working.gif`, `glm-…`, `bigpickel-…`), puis relancer OpenCode Skin. Une nouvelle version de l'application rafraîchit les GIF embarqués (les tiens sont donc à recopier après une mise à jour).
 
+## Favoris
+
+Chaque session de chat peut être mise en favori avec une **étoile** :
+
+- survole une session dans la liste de l'accueil : l'étoile apparaît à droite de la ligne ;
+- dans une conversation, l'étoile se trouve en haut à droite, à côté de « Détails de la session ».
+
+En haut de l'accueil, un onglet **★ Favoris** (à côté de « Récents ») regroupe les sessions favorites par projet, les plus récentes d'abord. Un clic sur une ligne rouvre la session ; l'étoile de la ligne la retire des favoris. Les projets peuvent aussi être étoilés depuis la liste des projets : ils sont alors épinglés en tête, sous un intertitre « Favoris ».
+
+Les favoris sont enregistrés dans le stockage local du renderer (`ocx.favorites.v1`) : ils survivent aux redémarrages et ne touchent à aucun fichier d'OpenCode.
+
 ## Mises à jour d'OpenCode
 
 L'injecteur neutralise durablement l'updater intégré d'OpenCode dans `app.asar` :
@@ -162,6 +174,7 @@ src/OpenCodeSkin/
   Core/WallpaperVideo.cs  couche vidéo du fond d'écran (script injecté)
   Core/ComposerChan.cs    personnages GIF de la barre de saisie (assets + script)
   Core/MenuFix.cs         correction des sous-menus du menu hamburger d'OpenCode
+  Core/Favorites.cs       étoiles et onglet Favoris des sessions et projets
   Assets/app.ico          icône de l'application (exe, fenêtre, zone de notification)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP

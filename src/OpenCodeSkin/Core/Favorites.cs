@@ -9,11 +9,11 @@ namespace OpenCodeSkin.Core;
 /// </summary>
 public static class Favorites
 {
-    public const string Key = "favorites-v1";
+    public const string Key = "favorites-v2";
 
     public const string Script = """
 (() => {
-  const KEY = 'favorites-v1';
+  const KEY = 'favorites-v2';
   const STORE = 'ocx.favorites.v1';
   const TABKEY = 'ocx.favorites.tab';
   const STYLE_ID = 'ocx-fav-style';
@@ -145,27 +145,49 @@ public static class Favorites
     }
     return { title: title, project: project };
   };
-  const metaFor = (id) => {
-    const st = read();
-    const saved = st.sessions[id] || {};
-    const row = homeRow(id);
-    const fromRow = labelsOf(row);
-    let title = fromRow.title;
+  const tabTitleOf = (id) => {
+    const tab = tabLinks().filter((a) => sessionIdOf(a.getAttribute('href')) === id)[0];
+    if (!tab) return '';
+    const host = tab.closest('[data-titlebar-tab]');
+    if (host && host.getAttribute('data-editing') === 'true') return '';
+    const t = tab.querySelector('[data-slot="tab-title"]');
+    return t ? (t.textContent || '').trim() : '';
+  };
+  const liveMeta = (id) => {
+    const fromRow = labelsOf(homeRow(id));
+    let title = tabTitleOf(id) || fromRow.title;
     let project = fromRow.project;
-    let server = currentServer();
-    if (!title) {
-      const tab = tabLinks().filter((a) => sessionIdOf(a.getAttribute('href')) === id)[0];
-      const t = tab ? tab.querySelector('[data-slot="tab-title"]') : null;
-      if (t) title = (t.textContent || '').trim();
-    }
     if (!project && id === currentSession()) {
       const p = document.querySelector('[data-slot="session-location-project"]');
       if (p) project = (p.textContent || '').trim();
     }
-    if (!title && saved.title) title = saved.title;
-    if (!project && saved.project) project = saved.project;
-    if (!server && saved.server) server = saved.server;
+    return { title: title, project: project };
+  };
+  const metaFor = (id) => {
+    const st = read();
+    const saved = st.sessions[id] || {};
+    const live = liveMeta(id);
+    const title = live.title || saved.title;
+    const project = live.project || saved.project;
+    const server = currentServer() || saved.server;
     return { title: title || id, project: project || 'Sessions', server: server };
+  };
+
+  const syncFavoritesMeta = () => {
+    const st = read();
+    const ids = Object.keys(st.sessions);
+    if (!ids.length) return;
+    const server = currentServer();
+    let changed = false;
+    for (const id of ids) {
+      const item = st.sessions[id];
+      if (!item) continue;
+      const live = liveMeta(id);
+      if (live.title && live.title !== item.title) { item.title = live.title; changed = true; }
+      if (live.project && live.project !== item.project) { item.project = live.project; changed = true; }
+      if (server && !item.server) { item.server = server; changed = true; }
+    }
+    if (changed) write(st);
   };
 
   const isFav = (kind, id) => {
@@ -444,6 +466,7 @@ public static class Favorites
   };
 
   const decorate = () => {
+    try { syncFavoritesMeta(); } catch (e) {}
     try { decorateSessionRows(); } catch (e) {}
     try { decorateProjects(); } catch (e) {}
     try { decorateHeader(); } catch (e) {}
@@ -460,6 +483,10 @@ public static class Favorites
   try {
     observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
+  const titleTimer = setInterval(() => {
+    try { syncFavoritesMeta(); } catch (e) {}
+    try { renderFavorites(); } catch (e) {}
+  }, 1000);
 
   document.addEventListener('click', onClick, true);
   document.addEventListener('pointerdown', onDown, true);
@@ -472,6 +499,7 @@ public static class Favorites
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointerdown', onDown, true);
       if (timer) clearTimeout(timer);
+      clearInterval(titleTimer);
       for (const el of document.querySelectorAll('[data-ocx-star], [data-ocx-tabs], [data-ocx-favs], [data-ocx-pin-label]')) {
         el.remove();
       }

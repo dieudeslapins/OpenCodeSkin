@@ -135,6 +135,8 @@ Chaque session de chat peut être mise en favori avec une **étoile** :
 
 En haut de l'accueil, un onglet **★ Favoris** (à côté de « Récents ») regroupe les sessions favorites par projet, les plus récentes d'abord. Un clic sur une ligne rouvre la session ; l'étoile de la ligne la retire des favoris. Les projets peuvent aussi être étoilés depuis la liste des projets : ils sont alors épinglés en tête, sous un intertitre « Favoris ».
 
+Le nom affiché dans les favoris suit automatiquement le titre actuel de la session : si tu renommes une session dans un onglet, le nouveau nom apparaît dans l'onglet Favoris (et dans la télécommande).
+
 Les favoris sont enregistrés dans le stockage local du renderer (`ocx.favorites.v1`) : ils survivent aux redémarrages et ne touchent à aucun fichier d'OpenCode.
 
 ## Mises à jour d'OpenCode

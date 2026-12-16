@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -24,6 +26,7 @@ public sealed class RemoteHttpResponse
     public int Status { get; init; } = 200;
     public string ContentType { get; init; } = "application/json; charset=utf-8";
     public string Body { get; init; } = "";
+    public byte[]? BodyBytes { get; init; }
     public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
@@ -44,13 +47,49 @@ public sealed class RemoteServer : IDisposable
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    private static readonly Lazy<byte[]> GzippedPage = new(() =>
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            var bytes = Encoding.UTF8.GetBytes(RemotePage.Html);
+            gzip.Write(bytes, 0, bytes.Length);
+        }
+        return output.ToArray();
+    });
+
     private readonly Func<RemoteHttpRequest, Task<RemoteHttpResponse>> _api;
     private readonly ConcurrentDictionary<string, DateTime> _tokens = new();
     private readonly Dictionary<string, FailState> _fails = new();
     private readonly object _failGate = new();
+    private static readonly object LogGate = new();
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
     private string _pin;
+
+    private static void Log(string line)
+    {
+        try
+        {
+            var path = Path.Combine(AppPaths.DataDir, "remote.log");
+            lock (LogGate)
+            {
+                var info = new FileInfo(path);
+                if (info.Exists && info.Length > 512 * 1024)
+                {
+                    var old = path + ".old";
+                    try { File.Delete(old); } catch { /* ignore */ }
+                    try { File.Move(path, old); } catch { /* ignore */ }
+                }
+                File.AppendAllText(path,
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + line + Environment.NewLine);
+            }
+        }
+        catch
+        {
+            // journal facultatif : ne doit jamais gêner la télécommande
+        }
+    }
 
     public int Port { get; private set; }
     public bool Running => _listener != null;
@@ -168,18 +207,60 @@ public sealed class RemoteServer : IDisposable
                 if (!IsPrivate(address)) return;
 
                 using var stream = client.GetStream();
+                var started = Stopwatch.StartNew();
+
+                // Un navigateur qui tente HTTPS envoie un ClientHello TLS (octet 0x16),
+                // pas du HTTP : on ferme tout de suite au lieu de laisser le navigateur
+                // attendre notre délai de lecture.
+                var first = new byte[1];
+                int firstRead;
+                using (var firstTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    firstTimeout.CancelAfter(TimeSpan.FromSeconds(5));
+                    try
+                    {
+                        firstRead = await stream.ReadAsync(first.AsMemory(0, 1), firstTimeout.Token);
+                    }
+                    catch
+                    {
+                        Log(address + " connexion sans requete (delai)");
+                        return;
+                    }
+                }
+                if (firstRead <= 0)
+                {
+                    Log(address + " connexion vide");
+                    return;
+                }
+                if (first[0] < 0x20 || first[0] > 0x7E)
+                {
+                    Log(address + " protocole non HTTP (TLS " + first[0].ToString("X2") + ") ferme");
+                    return;
+                }
+
                 RemoteHttpRequest? request;
                 using (var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
                 {
                     readTimeout.CancelAfter(TimeSpan.FromSeconds(12));
-                    request = await ReadRequestAsync(stream, readTimeout.Token);
+                    request = await ReadRequestAsync(stream, first[0], readTimeout.Token);
                 }
-                if (request == null) return;
+                if (request == null)
+                {
+                    Log(address + " requete illisible");
+                    return;
+                }
 
                 var response = await RouteAsync(request, address);
                 using var writeTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 writeTimeout.CancelAfter(TimeSpan.FromSeconds(12));
                 await WriteResponseAsync(stream, response, writeTimeout.Token);
+                if (request.Path == "/" || request.Path == "/index.html" ||
+                    request.Path == "/api/login" || started.ElapsedMilliseconds > 1000)
+                {
+                    Log(address + " " + request.Method + " " + request.Path + " -> " +
+                        response.Status + " en " + started.ElapsedMilliseconds + " ms (" +
+                        (response.BodyBytes?.Length ?? response.Body.Length) + " o)");
+                }
             }
             catch
             {
@@ -195,6 +276,23 @@ public sealed class RemoteServer : IDisposable
 
         if (method == "GET" && (path == "/" || path == "/index.html"))
         {
+            var gzip = request.Headers.TryGetValue("accept-encoding", out var enc) &&
+                       enc.Contains("gzip", StringComparison.OrdinalIgnoreCase);
+            if (gzip)
+            {
+                return new RemoteHttpResponse
+                {
+                    Status = 200,
+                    ContentType = "text/html; charset=utf-8",
+                    BodyBytes = GzippedPage.Value,
+                    Headers =
+                    {
+                        ["Content-Security-Policy"] = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+                        ["Content-Encoding"] = "gzip",
+                        ["Vary"] = "Accept-Encoding",
+                    },
+                };
+            }
             return new RemoteHttpResponse
             {
                 Status = 200,
@@ -206,6 +304,10 @@ public sealed class RemoteServer : IDisposable
         if (method == "GET" && path == "/favicon.ico")
         {
             return new RemoteHttpResponse { Status = 204, ContentType = "image/x-icon", Body = "" };
+        }
+        if (method == "GET" && path == "/ping")
+        {
+            return new RemoteHttpResponse { Status = 200, ContentType = "text/plain; charset=utf-8", Body = "ok" };
         }
         if (method == "POST" && path == "/api/login")
         {
@@ -339,10 +441,11 @@ public sealed class RemoteServer : IDisposable
         return null;
     }
 
-    private static async Task<RemoteHttpRequest?> ReadRequestAsync(NetworkStream stream, CancellationToken ct)
+    private static async Task<RemoteHttpRequest?> ReadRequestAsync(NetworkStream stream, byte firstByte, CancellationToken ct)
     {
         var buffer = new byte[8192];
         using var data = new MemoryStream();
+        data.WriteByte(firstByte);
         var headerEnd = -1;
         while (data.Length < 64 * 1024)
         {
@@ -448,7 +551,7 @@ public sealed class RemoteServer : IDisposable
 
     private static async Task WriteResponseAsync(NetworkStream stream, RemoteHttpResponse response, CancellationToken ct)
     {
-        var bodyBytes = Encoding.UTF8.GetBytes(response.Body ?? "");
+        var bodyBytes = response.BodyBytes ?? Encoding.UTF8.GetBytes(response.Body ?? "");
         var sb = new StringBuilder();
         sb.Append("HTTP/1.1 ").Append(response.Status).Append(' ').Append(Reason(response.Status)).Append("\r\n");
         if (response.Status != 204)

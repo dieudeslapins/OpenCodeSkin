@@ -112,7 +112,7 @@ Depuis la page du téléphone :
 - **Questions** : quand OpenCode pose une question à choix multiples, elle apparaît sur le téléphone (titre, texte, options, réponse libre si proposée, question x/y). Touche une ou plusieurs réponses puis **Valider** ; une réponse libre s'écrit dans le champ prévu.
 - **Demande** : écris ton message en bas puis **Envoyer** (ou `Ctrl+Entrée`). Pendant qu'OpenCode travaille, le bouton **Arrêter** permet d'interrompre la réponse.
 
-La page est autonome (HTML/CSS/JS embarqués dans l'exécutable) et ne charge aucune ressource externe. Le port par défaut est **8787** ; s'il est occupé, le suivant libre est utilisé et l'adresse affichée est mise à jour. Le serveur redémarre automatiquement au lancement de l'application si l'option est restée cochée.
+La page est autonome (HTML/CSS/JS embarqués dans l'exécutable), compressée en gzip et ne charge aucune ressource externe. Le port par défaut est **8787** ; s'il est occupé, le suivant libre est utilisé et l'adresse affichée est mise à jour. Le serveur redémarre automatiquement au lancement de l'application si l'option est restée cochée. Les tentatives HTTPS (qui feraient attendre le navigateur) sont fermées immédiatement ; les chargements de page et les requêtes lentes sont journalisés dans `remote.log` (dossier de configuration).
 
 > Le code PIN circule en clair sur le réseau local (HTTP sans TLS) : réserve cet usage à un réseau domestique de confiance et ne redirige pas le port sur Internet.
 

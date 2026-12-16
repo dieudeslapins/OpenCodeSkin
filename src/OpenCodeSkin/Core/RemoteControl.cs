@@ -300,9 +300,19 @@ public static class RemoteControl
   const opts = Array.from(dock.querySelectorAll('[data-slot="question-option"]'));
 
   const isPicked = (el) => el.getAttribute('data-picked') === 'true';
-  const waitPicked = async (el) => {
+
+  const isMultiOption = (el) => {
+    const box = el.querySelector('[data-slot="question-option-box"]');
+    const t = (box && box.getAttribute('data-type')) || el.getAttribute('data-type') || '';
+    if (t === 'checkbox') return true;
+    if (t === 'radio') return false;
+    const roleEl = el.querySelector('[role="checkbox"], [role="radio"]');
+    if (roleEl) return roleEl.getAttribute('role') === 'checkbox';
+    return !!el.querySelector('[role="checkbox"]');
+  };
+  const waitChanged = async (el, wasPicked) => {
     for (let k = 0; k < 12; k++) {
-      if (isPicked(el)) return true;
+      if (isPicked(el) !== wasPicked) return true;
       await wait(80);
     }
     return false;
@@ -313,29 +323,31 @@ public static class RemoteControl
     if (!el) return 'noop';
     if (el.getAttribute('data-disabled') === 'true' || el.disabled === true) return 'noop';
     if (el.getAttribute('data-custom') === 'true') return 'noop';
-    if (isPicked(el)) continue;
+    const wasPicked = isPicked(el);
+    // Un choix unique (radio) deja coche ne peut pas etre decoche : on le laisse tel quel.
+    if (wasPicked && !isMultiOption(el)) continue;
 
-    // Selon la version d'OpenCode, le clic est capté par la ligne entière ou
-    // par un élément interne : on essaie les deux et on attend que l'état
-    // data-picked passe réellement à true avant de répondre.
+    // Selon la version d'OpenCode, le clic est capte par la ligne entiere ou
+    // par un element interne : on essaie les deux et on attend que l'etat
+    // data-picked change reellement (coche ou decoche) avant de repondre.
     const targets = [
       el,
       el.querySelector('[data-slot="question-option-main"]'),
       el.querySelector('[data-slot="question-option-box"]'),
       el.querySelector('[data-slot="question-option-check"]'),
     ].filter(Boolean);
-    let picked = false;
+    let changed = false;
     for (const target of targets) {
       try { target.click(); } catch (e) {}
-      if (await waitPicked(el)) { picked = true; break; }
+      if (await waitChanged(el, wasPicked)) { changed = true; break; }
     }
-    if (!picked) {
+    if (!changed) {
       try {
         el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
       } catch (e) {}
-      picked = await waitPicked(el);
+      changed = await waitChanged(el, wasPicked);
     }
-    if (!picked) return 'noop';
+    if (!changed) return 'noop';
   }
   return 'ok';
 })()

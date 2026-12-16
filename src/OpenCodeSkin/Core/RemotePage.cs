@@ -574,7 +574,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       $('q-custom').focus();
       return;
     }
-    if (opt.picked) return;
+    // En choix unique, recliquer une option deja choisie ne la decoche pas.
+    if (opt.picked && !q.multi) return;
     answer({ pick: [i], advance: false });
   });
 

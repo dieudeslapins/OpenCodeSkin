@@ -228,4 +228,4 @@ src/OpenCodeSkin/
 dist/OpenCodeSkin.exe     version compilée
 ```
 
-Projet non officiel, sans lien avec l'équipe OpenCode.
+Projet non officiel, sans lien avec l'équipe OpenCode 🐰.

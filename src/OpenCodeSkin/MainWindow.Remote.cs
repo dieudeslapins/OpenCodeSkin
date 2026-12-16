@@ -337,6 +337,7 @@ public partial class MainWindow
             {
                 var picked = await client.EvaluateAsync(RemoteControl.PickScript(picks), cts.Token);
                 if (picked == "none") return "Aucune question en attente";
+                if (picked != "ok") return "Impossible de sélectionner cette réponse";
             }
 
             if (!string.IsNullOrWhiteSpace(text))

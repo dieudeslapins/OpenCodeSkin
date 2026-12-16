@@ -102,7 +102,17 @@ public static class RemoteControl
         shortcut: txt(key, 8)
       };
     });
-    const adv = dock.querySelector('[data-slot="question-advance"]');
+    // Deux variantes d'interface : classique (bouton dans question-footer-actions
+    // avec question-advance-labels) et experimentale (question-advance).
+    let adv = dock.querySelector('[data-slot="question-advance"]');
+    if (!adv) {
+      const labelsBtn = dock.querySelector('[data-slot="question-advance-labels"]');
+      if (labelsBtn) adv = labelsBtn.closest('button');
+    }
+    if (!adv) {
+      const footBtns = Array.from(dock.querySelectorAll('[data-slot="question-footer-actions"] button'));
+      if (footBtns.length) adv = footBtns[footBtns.length - 1];
+    }
     const advLabelEl = dock.querySelector('[data-slot="question-advance-label"][data-active="true"]') ||
                        dock.querySelector('[data-slot="question-advance-label"]');
     const segs = Array.from(dock.querySelectorAll('[data-slot="question-progress-segment"]'));
@@ -115,7 +125,7 @@ public static class RemoteControl
       custom: options.some((o) => o.custom) || !!dock.querySelector('.question-custom-field'),
       multi: options.some((o) => o.type === 'checkbox'),
       advance: txt(advLabelEl, 60) || 'Valider',
-      advanceEnabled: !!adv && adv.disabled !== true && adv.getAttribute('aria-disabled') !== 'true',
+      advanceEnabled: !!adv && adv.disabled !== true && adv.getAttribute('aria-disabled') !== 'true' && adv.getAttribute('data-disabled') !== 'true',
       progress: segs.length ? { active: activeIdx < 0 ? 0 : activeIdx, count: segs.length } : null
     };
   }
@@ -288,18 +298,46 @@ public static class RemoteControl
   const dock = document.querySelector('[data-component="dock-prompt"][data-kind="question"]');
   if (!dock) return 'none';
   const opts = Array.from(dock.querySelectorAll('[data-slot="question-option"]'));
-  let changed = false;
+
+  const isPicked = (el) => el.getAttribute('data-picked') === 'true';
+  const waitPicked = async (el) => {
+    for (let k = 0; k < 12; k++) {
+      if (isPicked(el)) return true;
+      await wait(80);
+    }
+    return false;
+  };
+
   for (const i of indices) {
     const el = opts[i];
-    if (!el) continue;
-    if (el.getAttribute('data-disabled') === 'true' || el.disabled === true) continue;
-    if (el.getAttribute('data-custom') === 'true') continue;
-    if (el.getAttribute('data-picked') === 'true') continue;
-    el.click();
-    changed = true;
-    await wait(130);
+    if (!el) return 'noop';
+    if (el.getAttribute('data-disabled') === 'true' || el.disabled === true) return 'noop';
+    if (el.getAttribute('data-custom') === 'true') return 'noop';
+    if (isPicked(el)) continue;
+
+    // Selon la version d'OpenCode, le clic est capté par la ligne entière ou
+    // par un élément interne : on essaie les deux et on attend que l'état
+    // data-picked passe réellement à true avant de répondre.
+    const targets = [
+      el,
+      el.querySelector('[data-slot="question-option-main"]'),
+      el.querySelector('[data-slot="question-option-box"]'),
+      el.querySelector('[data-slot="question-option-check"]'),
+    ].filter(Boolean);
+    let picked = false;
+    for (const target of targets) {
+      try { target.click(); } catch (e) {}
+      if (await waitPicked(el)) { picked = true; break; }
+    }
+    if (!picked) {
+      try {
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      } catch (e) {}
+      picked = await waitPicked(el);
+    }
+    if (!picked) return 'noop';
   }
-  return changed ? 'ok' : 'noop';
+  return 'ok';
 })()
 """.Replace("__INDICES__", json);
     }
@@ -348,10 +386,22 @@ public static class RemoteControl
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const dock = document.querySelector('[data-component="dock-prompt"][data-kind="question"]');
   if (!dock) return 'none';
-  const adv = dock.querySelector('[data-slot="question-advance"]');
+  // Variante experimentale : [data-slot="question-advance"].
+  // Variante classique : bouton de question-footer-actions qui contient
+  // [data-slot="question-advance-labels"] (ou dernier bouton du pied).
+  let adv = dock.querySelector('[data-slot="question-advance"]');
+  if (!adv) {
+    const labelsBtn = dock.querySelector('[data-slot="question-advance-labels"]');
+    if (labelsBtn) adv = labelsBtn.closest('button');
+  }
+  if (!adv) {
+    const footBtns = Array.from(dock.querySelectorAll('[data-slot="question-footer-actions"] button'));
+    if (footBtns.length) adv = footBtns[footBtns.length - 1];
+  }
   if (!adv) return 'no-advance';
-  if (adv.disabled === true || adv.getAttribute('aria-disabled') === 'true' || adv.getAttribute('data-disabled') === 'true') return 'disabled';
-  adv.click();
+  const btn = adv.tagName === 'BUTTON' ? adv : (adv.closest('button') || adv.querySelector('button') || adv);
+  if (btn.disabled === true || btn.getAttribute('aria-disabled') === 'true' || btn.getAttribute('data-disabled') === 'true') return 'disabled';
+  btn.click();
   await wait(420);
   return 'ok';
 })()

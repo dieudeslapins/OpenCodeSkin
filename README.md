@@ -32,7 +32,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 
 - Windows 10/11.
 - OpenCode Desktop installé (`%LOCALAPPDATA%\Programs\ai.opencode.desktop`).
-- .NET 8 Desktop Runtime (déjà présent si OpenCode Desktop fonctionne sur ce PC).
+- .NET 8 Desktop Runtime.
 
 ## Utilisation
 

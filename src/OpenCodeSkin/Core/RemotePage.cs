@@ -173,6 +173,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   let customText = '';
   let actionBusy = false;
   let polling = false;
+  let authed = false;
   let lastSessions = '';
   let lastMessages = '';
   let lastQuestion = '';
@@ -212,14 +213,20 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   }
 
   function showLogin(message) {
+    const wasApp = !$('app').classList.contains('hidden');
+    authed = false;
     $('app').classList.add('hidden');
     $('login').classList.remove('hidden');
     if (message) $('login-err').textContent = message;
-    $('pin').value = '';
-    setTimeout(() => { try { $('pin').focus(); } catch (e) {} }, 60);
+    else if (wasApp) $('login-err').textContent = '';
+    if (wasApp) {
+      $('pin').value = '';
+      setTimeout(() => { try { $('pin').focus(); } catch (e) {} }, 60);
+    }
   }
 
   function showApp() {
+    authed = true;
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
     $('login-err').textContent = '';
@@ -392,7 +399,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   }
 
   async function refresh() {
-    if (actionBusy || polling) return;
+    if (!authed || actionBusy || polling) return;
     polling = true;
     try {
       const r = await api('GET', '/api/state');

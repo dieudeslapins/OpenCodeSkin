@@ -34,14 +34,18 @@ button{cursor:pointer;border:0;background:none;}
 .err{color:var(--red);font-size:13px;min-height:18px;margin:12px 0 0;}
 .hint{color:var(--muted);font-size:12px;margin:10px 0 0;}
 /* ---- app ---- */
-#app{display:flex;flex-direction:column;height:100dvh;}
-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#0f1118;border-bottom:1px solid var(--line);flex-shrink:0;}
-.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;}
+#app{position:relative;display:flex;flex-direction:column;height:100dvh;}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#0f1118;border-bottom:1px solid var(--line);flex-shrink:0;}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-width:0;}
+.head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;flex-shrink:0;}
 .dot.ok{background:var(--green);}
 .dot.warn{background:var(--amber);}
 .ghost{padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font-size:12px;background:transparent;}
 .ghost.small{font-size:11px;padding:3px 8px;}
+.icon-btn{font-size:15px;padding:4px 9px;line-height:1.2;}
+.icon-btn.muted{opacity:.5;}
+#offline{flex-shrink:0;background:rgba(230,167,60,.14);color:#f2c879;border-bottom:1px solid rgba(230,167,60,.35);padding:8px 14px;font-size:12.5px;text-align:center;}
 #main{flex:1;overflow-y:auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--muted);text-transform:uppercase;}
@@ -49,6 +53,11 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .pill.busy{color:#0b0d12;background:var(--amber);}
 .pill.ready{color:var(--green);background:rgba(78,201,122,.14);}
 /* sessions */
+.sess-tools{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+#sess-filter{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#0d0f17;font-size:14px;outline:none;}
+#sess-filter:focus{border-color:var(--accent);}
+#sess-all{flex-shrink:0;white-space:nowrap;}
+#sess-all:disabled{opacity:.45;}
 #sessions{display:flex;flex-direction:column;gap:4px;}
 .sess{display:flex;align-items:center;gap:6px;border-radius:10px;padding:2px 4px;}
 .sess.active{background:rgba(122,162,247,.12);}
@@ -63,11 +72,35 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 #messages{display:flex;flex-direction:column;gap:8px;}
 .msg{padding:9px 11px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:14px;max-width:100%;}
 .msg.assistant{background:var(--card2);align-self:flex-start;border-bottom-left-radius:4px;}
+.msg.assistant.md{white-space:normal;}
 .msg.user{background:var(--accent2);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;max-width:88%;}
 .msg.notice{align-self:center;background:transparent;color:var(--muted);font-size:12px;text-align:center;padding:2px 8px;}
 .empty{color:var(--muted);font-size:13px;text-align:center;padding:12px 0;}
+/* markdown */
+.md > :first-child{margin-top:0;}
+.md > :last-child{margin-bottom:0;}
+.md p{margin:0 0 7px;}
+.md ul,.md ol{margin:4px 0 8px;padding-left:20px;}
+.md li{margin:2px 0;}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:8px 0 5px;line-height:1.25;}
+.md h1{font-size:18px;}
+.md h2{font-size:16.5px;}
+.md h3{font-size:15.5px;}
+.md blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--line);color:var(--muted);}
+.md code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;background:#0d1019;padding:1px 5px;border-radius:5px;}
+.md a{color:var(--accent);text-decoration:underline;word-break:break-word;}
+.md table{border-collapse:collapse;margin:6px 0;font-size:13px;display:block;overflow-x:auto;}
+.md th,.md td{border:1px solid var(--line);padding:4px 7px;text-align:left;}
+.md hr{border:0;border-top:1px solid var(--line);margin:8px 0;}
+.codeblock{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0b0d15;}
+.codehead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 4px 10px;background:#141826;color:var(--muted);font-size:11px;}
+.copy-code{padding:3px 8px;border-radius:6px;border:1px solid var(--line);color:var(--text);font-size:11px;background:var(--card2);}
+.codeblock pre{margin:0;padding:10px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.45;white-space:pre;-webkit-overflow-scrolling:touch;}
+.codeblock code{background:none;padding:0;border-radius:0;font-size:inherit;color:#dfe4f5;}
 /* question */
 .qcard{border-color:rgba(230,167,60,.5);background:#181521;}
+.qcard.flash{animation:qflash 1.4s ease-out;}
+@keyframes qflash{0%{box-shadow:0 0 0 3px rgba(230,167,60,.85);background:#2a2112;}100%{box-shadow:0 0 0 0 rgba(230,167,60,0);background:#181521;}}
 .qtext{font-size:15px;font-weight:600;white-space:pre-wrap;margin-bottom:4px;}
 .qhint{font-size:12px;color:var(--muted);white-space:pre-wrap;margin-bottom:8px;}
 .qoptions{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
@@ -80,7 +113,10 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .qkey{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;flex-shrink:0;}
 .qcustom input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0f17;font-size:16px;outline:none;margin-bottom:8px;}
 .qcustom input:focus{border-color:var(--accent);}
-.qactions{display:flex;justify-content:flex-end;}
+.qactions{display:flex;align-items:center;gap:8px;}
+.qactions .primary{margin-left:auto;}
+.danger-ghost{color:#ffb3b3;border-color:rgba(224,93,93,.45);background:rgba(224,93,93,.12);padding:10px 12px;border-radius:12px;font-weight:600;font-size:13px;}
+.danger-ghost:disabled,.primary:disabled{opacity:.45;}
 /* composer */
 #composer{flex-shrink:0;background:#0f1118;border-top:1px solid var(--line);padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
 .send-target{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:6px;}
@@ -91,6 +127,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .primary{padding:10px 14px;border-radius:12px;background:var(--accent);color:#0b0d12;font-weight:600;font-size:14px;white-space:nowrap;}
 .primary:disabled{opacity:.45;}
 .danger{padding:10px 12px;border-radius:12px;background:rgba(224,93,93,.16);color:#ff9b9b;font-weight:600;font-size:13px;border:1px solid rgba(224,93,93,.4);white-space:nowrap;}
+.new-msg{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:#0b0d12;font-weight:600;font-size:12.5px;padding:7px 14px;border-radius:99px;box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:20;white-space:nowrap;}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:88vw;background:#232838;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:50;text-align:center;}
 </style>
 </head>
@@ -113,19 +150,23 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 <div id="app" class="screen hidden">
   <header>
     <div class="brand"><span id="conn-dot" class="dot"></span> OpenCode Skin</div>
-    <button id="logout" class="ghost">Verrouiller</button>
+    <div class="head-actions">
+      <button id="mute" class="ghost icon-btn" type="button" title="Alertes vibration et son" aria-label="Alertes vibration et son" aria-pressed="true">🔔</button>
+      <button id="logout" class="ghost" type="button">Verrouiller</button>
+    </div>
   </header>
+  <div id="offline" class="offline hidden" role="status"></div>
   <main id="main">
     <section class="card">
-      <div class="card-head"><span>Sessions</span></div>
-      <div id="sessions"></div>
-    </section>
-    <section class="card">
       <div class="card-head">
-        <span id="conv-title">Conversation</span>
-        <span id="conv-status" class="pill"></span>
+        <span>Sessions</span>
+        <span id="sess-count" class="pill"></span>
       </div>
-      <div id="messages"></div>
+      <div class="sess-tools">
+        <input id="sess-filter" type="search" placeholder="Filtrer les sessions…" autocomplete="off" aria-label="Filtrer les sessions">
+        <button id="sess-all" class="ghost small" type="button">Tout cocher</button>
+      </div>
+      <div id="sessions"></div>
     </section>
     <section id="question-card" class="card qcard hidden">
       <div class="card-head">
@@ -139,20 +180,29 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
         <input id="q-custom" type="text" placeholder="Votre réponse…" autocomplete="off">
       </div>
       <div class="qactions">
-        <button id="q-advance" class="primary">Valider</button>
+        <button id="q-refuse" class="danger-ghost" type="button">Refuser</button>
+        <button id="q-advance" class="primary" type="button">Valider</button>
       </div>
     </section>
+    <section class="card">
+      <div class="card-head">
+        <span id="conv-title">Conversation</span>
+        <span id="conv-status" class="pill"></span>
+      </div>
+      <div id="messages"></div>
+    </section>
   </main>
+  <button id="new-msg-btn" class="new-msg hidden" type="button">↓ Nouveaux messages</button>
   <footer id="composer">
     <div class="send-target">
       <span id="send-target-label">Envoi vers la session active</span>
-      <button id="clear-sel" class="ghost small hidden">Effacer la sélection</button>
+      <button id="clear-sel" class="ghost small hidden" type="button">Effacer la sélection</button>
     </div>
     <div class="composer-row">
       <textarea id="text" rows="1" placeholder="Écrire une demande…"></textarea>
       <div class="actions">
-        <button id="send-btn" class="primary">Envoyer</button>
-        <button id="stop-btn" class="danger hidden">Arrêter</button>
+        <button id="send-btn" class="primary" type="button">Envoyer</button>
+        <button id="stop-btn" class="danger hidden" type="button">Arrêter</button>
       </div>
     </div>
   </footer>
@@ -167,8 +217,34 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+  const LS = {
+    muted: 'ocx.remote.v1.muted',
+    draft: 'ocx.remote.v1.draft',
+    targets: 'ocx.remote.v1.targets',
+    filter: 'ocx.remote.v1.filter'
+  };
+  function lsGet(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function lsSet(key, value) {
+    try {
+      if (value == null || value === '') localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) {}
+  }
+  function loadTargets() {
+    try {
+      const raw = lsGet(LS.targets, '[]');
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
+    } catch (e) { return []; }
+  }
+
   let state = null;
-  let selected = new Set();
+  let selected = new Set(loadTargets());
   let qKey = '';
   let customText = '';
   let actionBusy = false;
@@ -179,7 +255,19 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   let lastQuestion = '';
   let lastActive = '';
   let online = null;
+  let offlineKind = '';
   let toastTimer = 0;
+  let showNewBtn = false;
+  let hasUnread = false;
+  let muted = lsGet(LS.muted, '') === '1';
+  let filterText = lsGet(LS.filter, '');
+  let everState = false;
+  let prevBusy = false;
+  let prevQuestionSig = '';
+  let prevMessagesKey = '';
+  let prevActive = '';
+
+  function saveTargets() { lsSet(LS.targets, JSON.stringify([...selected])); }
 
   function toast(msg) {
     const t = $('toast');
@@ -205,11 +293,106 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     }
   }
 
-  function setConn(ok) {
-    if (online === ok) return;
+  // ---- alertes (vibration + son Web Audio) ----
+  let audioCtx = null;
+  function unlockAudio() {
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    } catch (e) {}
+  }
+  function beep(freqs, duration) {
+    try {
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      let t = now;
+      for (const f of freqs) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.03);
+        t += duration + 0.08;
+      }
+    } catch (e) {}
+  }
+  function vibrate(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  }
+  function alertSound(kind) {
+    if (muted) return;
+    if (kind === 'question') {
+      vibrate([140, 70, 140]);
+      beep([880, 1175], 0.16);
+    } else {
+      vibrate([90]);
+      beep([660, 880], 0.13);
+    }
+  }
+  function renderMute() {
+    const b = $('mute');
+    if (!b) return;
+    b.textContent = muted ? '🔕' : '🔔';
+    b.classList.toggle('muted', muted);
+    b.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    b.title = muted ? 'Alertes désactivées' : 'Alertes vibration et son activées';
+  }
+
+  // ---- copie presse-papiers (repli hors contexte sécurisé) ----
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) { ok = false; }
+    return ok;
+  }
+
+  function setConn(ok, kind) {
+    const k = ok ? (kind || '') : 'pc';
+    if (online === ok && offlineKind === k) return;
     online = ok;
+    offlineKind = k;
     const d = $('conn-dot');
-    d.className = 'dot ' + (ok ? 'ok' : 'warn');
+    d.className = 'dot ' + (ok && k === '' ? 'ok' : 'warn');
+    const banner = $('offline');
+    if (!ok) {
+      banner.textContent = 'PC injoignable — vérifie que le PC et OpenCode Skin sont allumés (nouvelle tentative…).';
+      banner.classList.remove('hidden');
+    } else if (k === 'opencode') {
+      banner.textContent = 'OpenCode n\'est pas connecté sur le PC — ouvre OpenCode Desktop.';
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
   }
 
   function showLogin(message) {
@@ -223,6 +406,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       $('pin').value = '';
       setTimeout(() => { try { $('pin').focus(); } catch (e) {} }, 60);
     }
+    updateTitle();
   }
 
   function showApp() {
@@ -238,31 +422,136 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
            state.sessions.find((s) => s.active) || null;
   }
 
+  function isNearBottom() {
+    const main = $('main');
+    return main.scrollHeight - main.scrollTop - main.clientHeight < 140;
+  }
+
+  function updateTitle() {
+    let t = 'OpenCode Skin · Télécommande';
+    if (authed && state) {
+      const active = activeSession();
+      const title = active ? (active.title || 'Sans titre') : '';
+      if (state.question) t = '❓ Question en attente · OpenCode Skin';
+      else if (state.busy) t = '⏳ En cours' + (title ? ' · ' + title : '') + ' · OpenCode Skin';
+      else if (hasUnread) t = '💬 Nouveau message · OpenCode Skin';
+      else if (title) t = title + ' · OpenCode Skin';
+    }
+    document.title = t;
+  }
+
+  function showNewMsgBtn() {
+    showNewBtn = true;
+    $('new-msg-btn').classList.remove('hidden');
+  }
+  function hideNewMsgBtn() {
+    showNewBtn = false;
+    $('new-msg-btn').classList.add('hidden');
+  }
+
+  function scrollToQuestion(flash) {
+    const card = $('question-card');
+    if (card.classList.contains('hidden')) return;
+    requestAnimationFrame(() => {
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      catch (e) { card.scrollIntoView(); }
+      if (flash) {
+        card.classList.remove('flash');
+        void card.offsetWidth;
+        card.classList.add('flash');
+        setTimeout(() => card.classList.remove('flash'), 1500);
+      }
+    });
+  }
+
   function applyState(s) {
     if (!s || s.ok === false) return;
     state = s;
 
-    // Sessions : purge des identifiants disparus
     const ids = new Set((s.sessions || []).map((x) => x.id));
+    const beforeSel = selected.size;
     selected = new Set([...selected].filter((id) => ids.has(id)));
+    if (selected.size !== beforeSel) saveTargets();
+
+    const qSig = s.question
+      ? JSON.stringify([s.question.title, s.question.text, s.question.progress,
+                        (s.question.options || []).map((o) => o.label)])
+      : '';
+    const msgs = s.messages || [];
+    const msgKey = JSON.stringify(msgs);
+    const activeId = s.activeId || '';
+    const newQuestion = !!s.question && qSig !== prevQuestionSig;
+    const msgsChanged = msgKey !== prevMessagesKey;
+    const lastIsAssistant = msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant';
+    const finished = msgsChanged && !s.busy && !s.question &&
+      ((prevBusy && activeId === prevActive) ||
+       (activeId === prevActive && lastIsAssistant));
+
+    if (everState) {
+      if (newQuestion) alertSound('question');
+      if (finished) {
+        if (document.hidden || !isNearBottom() || activeId !== prevActive) {
+          hasUnread = true;
+          alertSound('done');
+        }
+      }
+    } else {
+      everState = true;
+    }
+    prevBusy = !!s.busy;
+    prevQuestionSig = qSig;
+    prevMessagesKey = msgKey;
+    prevActive = activeId;
 
     renderSessions();
-    renderConversation();
     renderQuestion();
+    renderConversation();
     renderComposerState();
+    if (s.question && newQuestion) scrollToQuestion(true);
+    updateTitle();
+  }
+
+  function visibleSessions() {
+    const all = (state && state.sessions) || [];
+    const q = filterText.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((s) =>
+      (s.title || 'Sans titre').toLowerCase().includes(q) ||
+      String(s.id || '').toLowerCase().includes(q));
   }
 
   function renderSessions() {
-    const sessions = state.sessions || [];
-    const json = JSON.stringify([sessions, [...selected].sort()]);
-    if (json === lastSessions) return;
-    lastSessions = json;
+    const sessions = (state && state.sessions) || [];
+    const vis = visibleSessions();
+    const key = JSON.stringify([sessions, [...selected].sort(), filterText]);
+    if (key === lastSessions) return;
+    lastSessions = key;
     const box = $('sessions');
+    const count = $('sess-count');
+    if (count) {
+      count.textContent = sessions.length
+        ? (selected.size
+          ? selected.size + ' / ' + sessions.length + ' coché' + (selected.size > 1 ? 's' : '')
+          : sessions.length + ' session' + (sessions.length > 1 ? 's' : ''))
+        : '';
+    }
+    const allBtn = $('sess-all');
+    if (allBtn) {
+      const visIds = vis.map((s) => s.id);
+      const allPicked = visIds.length > 0 && visIds.every((id) => selected.has(id));
+      allBtn.textContent = allPicked ? 'Tout décocher' : 'Tout cocher';
+      allBtn.disabled = visIds.length === 0;
+      allBtn.classList.toggle('hidden', sessions.length === 0);
+    }
     if (!sessions.length) {
       box.innerHTML = '<div class="empty">Aucune session ouverte dans OpenCode.</div>';
       return;
     }
-    box.innerHTML = sessions.map((s) => `
+    if (!vis.length) {
+      box.innerHTML = '<div class="empty">Aucune session ne correspond au filtre.</div>';
+      return;
+    }
+    box.innerHTML = vis.map((s) => `
       <div class="sess ${s.active ? 'active' : ''}">
         <label class="chk"><input type="checkbox" data-sel="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''} aria-label="Sélectionner"></label>
         <button class="sess-main" data-open="${esc(s.id)}">
@@ -270,6 +559,25 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
           <span class="sess-state ${s.busy ? 'busy' : ''}">${s.active ? 'active' : ''}${s.active && s.busy ? ' · ' : ''}${s.busy ? '● en cours' : ''}</span>
         </button>
       </div>`).join('');
+  }
+
+  function renderMarkdownMessage(m, mi) {
+    const html = String(m.html || '');
+    const code = m.code || [];
+    const parts = html.split(/\u0000CODE(\d+)\u0000/);
+    let out = '';
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 0) {
+        out += parts[i];
+      } else {
+        const ci = Number(parts[i]);
+        const c = code[ci] || { lang: '', text: '' };
+        out += '<div class="codeblock"><div class="codehead"><span>' + esc(c.lang || 'code') +
+          '</span><button type="button" class="copy-code" data-mi="' + mi + '" data-ci="' + ci +
+          '">Copier</button></div><pre><code>' + esc(c.text || '') + '</code></pre></div>';
+      }
+    }
+    return out;
   }
 
   function renderConversation() {
@@ -298,8 +606,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     if (!changed) return;
 
     const main = $('main');
-    const nearBottom = activeId !== lastActive ||
-      (main.scrollHeight - main.scrollTop - main.clientHeight < 140);
+    const nearBottom = activeId !== lastActive || isNearBottom();
+    const hadPrev = lastMessages !== '';
     lastMessages = key;
     lastActive = activeId;
 
@@ -307,12 +615,22 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     if (!msgs.length) {
       box.innerHTML = '<div class="empty">Aucun message affiché pour cette session.</div>';
     } else {
-      box.innerHTML = msgs.map((m) =>
-        `<div class="msg ${esc(m.role || 'assistant')}">${esc(m.text || '')}</div>`).join('');
+      box.innerHTML = msgs.map((m, mi) => {
+        const role = m.role || 'assistant';
+        if (role === 'assistant' && m.html) {
+          return '<div class="msg assistant md" data-mi="' + mi + '">' + renderMarkdownMessage(m, mi) + '</div>';
+        }
+        return '<div class="msg ' + esc(role) + '">' + esc(m.text || '') + '</div>';
+      }).join('');
     }
     if (nearBottom) {
+      hasUnread = false;
+      hideNewMsgBtn();
       requestAnimationFrame(() => { main.scrollTop = main.scrollHeight; });
+    } else if (hadPrev) {
+      showNewMsgBtn();
     }
+    updateTitle();
   }
 
   function renderQuestion() {
@@ -320,9 +638,11 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     const card = $('question-card');
     if (!q) {
       card.classList.add('hidden');
+      card.classList.remove('flash');
       lastQuestion = '';
       qKey = '';
       customText = '';
+      $('q-custom').value = '';
       return;
     }
     card.classList.remove('hidden');
@@ -332,8 +652,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       customText = '';
       $('q-custom').value = '';
     }
-    $('q-advance').disabled = actionBusy;
     const json = JSON.stringify(q);
+    $('q-advance').disabled = actionBusy;
+    $('q-refuse').disabled = actionBusy;
     if (json === lastQuestion) return;
     lastQuestion = json;
 
@@ -354,7 +675,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     const opts = q.options || [];
     const box = $('q-options');
     box.innerHTML = opts.map((o, i) => `
-      <button class="qopt ${o.picked ? 'picked' : ''} ${o.custom ? 'custom' : ''}" data-opt="${i}" ${o.disabled ? 'disabled' : ''}>
+      <button class="qopt ${o.picked ? 'picked' : ''} ${o.custom ? 'custom' : ''}" type="button" data-opt="${i}" ${o.disabled ? 'disabled' : ''}>
         <span class="qbox ${q.multi ? 'multi' : ''}">${o.picked ? '✓' : ''}</span>
         <span class="qopt-label">${esc(o.label || ('Choix ' + (i + 1)))}</span>
         ${o.shortcut ? `<span class="qkey">${esc(o.shortcut)}</span>` : ''}
@@ -371,6 +692,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     const adv = $('q-advance');
     adv.textContent = q.advance || 'Valider';
     adv.disabled = actionBusy;
+    $('q-refuse').disabled = actionBusy;
   }
 
   function renderComposerState() {
@@ -387,14 +709,15 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
         : 'Aucune session active';
       clear.classList.add('hidden');
     }
-    const busy = !!state.busy;
+    const busy = !!(state && state.busy);
+    const activeId = state ? state.activeId : '';
     const stop = $('stop-btn');
     if (busy && n === 0) stop.classList.remove('hidden');
     else stop.classList.add('hidden');
 
     const send = $('send-btn');
     send.disabled = actionBusy || !$('text').value.trim() ||
-      (!state.activeId && n === 0) || (busy && n === 0);
+      (!activeId && n === 0) || (busy && n === 0);
     send.textContent = actionBusy ? 'Envoi…' : (n > 1 ? ('Envoyer à ' + n) : 'Envoyer');
   }
 
@@ -405,8 +728,13 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       const r = await api('GET', '/api/state');
       if (r.status === 401) { setConn(false); showLogin('Session expirée, ressaisis le code PIN.'); return; }
       if (r.status === 0) { setConn(false); return; }
-      setConn(true);
-      if (r.data && r.data.ok) applyState(r.data);
+      if (r.data && r.data.ok) {
+        if (r.data.connected === false) setConn(true, 'opencode');
+        else setConn(true, '');
+        applyState(r.data);
+      } else {
+        setConn(true, 'opencode');
+      }
     } finally {
       polling = false;
     }
@@ -450,6 +778,28 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       actionBusy = false;
       lastQuestion = '';
       renderQuestion();
+      renderComposerState();
+      updateTitle();
+    }
+  }
+
+  async function dismissQuestion() {
+    if (actionBusy) return;
+    actionBusy = true;
+    renderQuestion();
+    try {
+      const r = await api('POST', '/api/dismiss', {});
+      if (r.status === 401) { showLogin('Session expirée.'); return; }
+      if (r.status === 0) { setConn(false); toast('PC injoignable'); return; }
+      if (r.data && r.data.state) applyState(r.data.state);
+      if (r.data && r.data.ok) toast('Question refusée');
+      else toast((r.data && r.data.error) || 'Refus impossible');
+    } finally {
+      actionBusy = false;
+      lastQuestion = '';
+      renderQuestion();
+      renderComposerState();
+      updateTitle();
     }
   }
 
@@ -471,6 +821,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
       if (r.data && r.data.state) applyState(r.data.state);
       if (succeeded > 0) {
         $('text').value = '';
+        lsSet(LS.draft, '');
         autoGrow();
       }
       if (failed.length === 0 && r.data && r.data.ok !== false) {
@@ -512,6 +863,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   }
 
   // ---- events ----
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('touchstart', unlockAudio, { passive: true });
+
   $('login-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const pin = $('pin').value.replace(/\D/g, '');
@@ -521,6 +875,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     try {
       const r = await api('POST', '/api/login', { pin });
       if (r.status === 200 && r.data && r.data.ok) {
+        unlockAudio();
         showApp();
         await refresh();
       } else {
@@ -537,7 +892,38 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     try { await api('POST', '/api/logout', {}); } catch (e) {}
     state = null;
     lastSessions = ''; lastMessages = ''; lastQuestion = ''; lastActive = '';
+    hasUnread = false;
+    hideNewMsgBtn();
     showLogin('');
+  });
+
+  $('mute').addEventListener('click', () => {
+    muted = !muted;
+    lsSet(LS.muted, muted ? '1' : '');
+    renderMute();
+    if (!muted) { unlockAudio(); toast('Alertes activées'); }
+    else toast('Alertes désactivées');
+  });
+
+  $('sess-filter').addEventListener('input', (ev) => {
+    filterText = ev.target.value || '';
+    lsSet(LS.filter, filterText);
+    lastSessions = '';
+    renderSessions();
+  });
+
+  $('sess-all').addEventListener('click', () => {
+    const vis = visibleSessions();
+    if (!vis.length) return;
+    const allPicked = vis.every((s) => selected.has(s.id));
+    for (const s of vis) {
+      if (allPicked) selected.delete(s.id);
+      else selected.add(s.id);
+    }
+    saveTargets();
+    lastSessions = '';
+    renderSessions();
+    renderComposerState();
   });
 
   $('sessions').addEventListener('click', (ev) => {
@@ -551,6 +937,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     const id = input.getAttribute('data-sel');
     if (!id) return;
     if (input.checked) selected.add(id); else selected.delete(id);
+    saveTargets();
     lastSessions = '';
     renderSessions();
     renderComposerState();
@@ -558,6 +945,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 
   $('clear-sel').addEventListener('click', () => {
     selected.clear();
+    saveTargets();
     lastSessions = '';
     renderSessions();
     renderComposerState();
@@ -596,7 +984,47 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
     }
   });
 
-  $('text').addEventListener('input', () => { autoGrow(); renderComposerState(); });
+  $('q-refuse').addEventListener('click', dismissQuestion);
+
+  $('messages').addEventListener('click', async (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('.copy-code') : null;
+    if (!btn || !state) return;
+    const mi = Number(btn.getAttribute('data-mi'));
+    const ci = Number(btn.getAttribute('data-ci'));
+    const m = (state.messages || [])[mi];
+    const c = m && m.code ? m.code[ci] : null;
+    if (!c) return;
+    const ok = await copyText(c.text || '');
+    if (ok) {
+      const old = btn.textContent;
+      btn.textContent = 'Copié ✓';
+      setTimeout(() => { btn.textContent = old || 'Copier'; }, 1400);
+    } else {
+      toast('Copie impossible');
+    }
+  });
+
+  $('main').addEventListener('scroll', () => {
+    if (isNearBottom()) {
+      if (showNewBtn) hideNewMsgBtn();
+      if (hasUnread) { hasUnread = false; updateTitle(); }
+    }
+  }, { passive: true });
+
+  $('new-msg-btn').addEventListener('click', () => {
+    const main = $('main');
+    try { main.scrollTo({ top: main.scrollHeight, behavior: 'smooth' }); }
+    catch (e) { main.scrollTop = main.scrollHeight; }
+    hasUnread = false;
+    hideNewMsgBtn();
+    updateTitle();
+  });
+
+  $('text').addEventListener('input', () => {
+    autoGrow();
+    renderComposerState();
+    lsSet(LS.draft, $('text').value);
+  });
   $('text').addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
@@ -611,12 +1039,18 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
   });
 
   // ---- démarrage ----
+  renderMute();
+  $('sess-filter').value = filterText;
+  $('text').value = lsGet(LS.draft, '');
+  autoGrow();
+  renderComposerState();
   setTimeout(() => { try { $('pin').focus(); } catch (e) {} }, 100);
   (async () => {
     const r = await api('GET', '/api/state');
     if (r.status === 200 && r.data && r.data.ok) {
-      setConn(true);
       showApp();
+      if (r.data.connected === false) setConn(true, 'opencode');
+      else setConn(true, '');
       applyState(r.data);
     } else if (r.status === 401) {
       showLogin('');

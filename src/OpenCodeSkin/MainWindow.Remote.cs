@@ -208,6 +208,8 @@ public partial class MainWindow
                     return await HandleRemoteSendAsync(request);
                 case "/api/answer":
                     return await HandleRemoteAnswerAsync(request);
+                case "/api/dismiss":
+                    return await HandleRemoteDismissAsync();
                 case "/api/stop":
                     return await HandleRemoteStopAsync();
                 default:
@@ -367,6 +369,20 @@ public partial class MainWindow
         {
             _remoteLock.Release();
         }
+    }
+
+    private async Task<RemoteHttpResponse> HandleRemoteDismissAsync()
+    {
+        var raw = await EvalRemoteAsync(RemoteControl.DismissScript, 8);
+        var state = await SnapshotAsync();
+        if (raw == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté", state });
+        }
+        if (raw == "ok") return RemoteServer.Json(200, new { ok = true, state });
+        if (raw == "none") return RemoteServer.Json(200, new { ok = false, error = "Aucune question en attente", state });
+        if (raw == "no-button") return RemoteServer.Json(200, new { ok = false, error = "Bouton Refuser introuvable", state });
+        return RemoteServer.Json(200, new { ok = false, error = "Impossible de refuser la question", state });
     }
 
     private async Task<RemoteHttpResponse> HandleRemoteStopAsync()

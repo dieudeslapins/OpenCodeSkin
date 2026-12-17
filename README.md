@@ -22,7 +22,8 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Mises à jour d'OpenCode bloquées** : l'updater intégré est neutralisé (aucune mise à jour proposée ni installée) et l'installateur déjà téléchargé est supprimé.
 - **Menus corrigés** : les listes déroulantes du paramétrage s'ouvrent en accordéon, et les sous-menus du menu hamburger d'OpenCode (Fichier, Édition, Affichage…) ne se superposent plus quand on passe de l'un à l'autre.
 - **Favoris** : une étoile sur chaque session (liste de l'accueil et en-tête de la conversation) et un onglet **★ Favoris** en haut de l'accueil qui regroupe les sessions favorites par projet. Les projets favoris sont épinglés en tête de la liste des projets. Les favoris sont conservés d'une session à l'autre.
-- **Télécommande téléphone** : depuis un téléphone sur le **même réseau local**, ouvre une petite page web protégée par **code PIN à 6 chiffres** (adresse + QR code dans les réglages). Tu peux y lancer une demande sur **une ou plusieurs sessions**, suivre les réponses en direct, changer de session et **répondre aux questions à choix multiples** d'OpenCode.
+- **Icône d'OpenCode Desktop** : remplace l'icône d'OpenCode (raccourcis Windows, barre des tâches et fenêtres ouvertes) par une image ICO, PNG, JPG, BMP ou GIF convertie en icône multi-tailles ; l'icône d'origine se rétablit en un clic.
+- **Télécommande téléphone** : depuis un téléphone sur le **même réseau local**, ouvre une petite page web protégée par **code PIN à 6 chiffres** (adresse + QR code dans les réglages). Tu peux y lancer une demande sur **une ou plusieurs sessions**, suivre les réponses en direct (Markdown, blocs de code avec bouton Copier), filtrer les sessions, conserver brouillon et cibles, changer de session, **répondre aux questions à choix multiples** ou les **refuser**, avec alertes vibration/son, titre dynamique et bandeau hors ligne.
 - **Mode portable** : en plaçant un fichier marqueur `portable` à côté de l'exécutable, la configuration et les GIF sont stockés dans un dossier `data` voisin de l'exe — rien n'est écrit dans `%APPDATA%`.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
 - **Icône dédiée** (fenêtre de code repeinte au rouleau) dans l'exécutable, la fenêtre de paramétrage et la zone de notification.
@@ -107,14 +108,26 @@ Le serveur n'écoute que sur le **réseau local** : seules les adresses privées
 
 Depuis la page du téléphone :
 
-- **Sessions** : liste des onglets ouverts dans OpenCode, avec leur activité (● en cours). Touche une session pour l'afficher dans OpenCode. Coche une ou plusieurs cases pour envoyer la même demande à plusieurs sessions à la fois (la session d'origine est remise au premier plan après l'envoi ; une session occupée est signalée et ignorée).
-- **Conversation** : suit les derniers messages de la session active (rafraîchissement automatique toutes les 2 secondes).
-- **Questions** : quand OpenCode pose une question à choix multiples, elle apparaît sur le téléphone (titre, texte, options, réponse libre si proposée, question x/y). Touche une ou plusieurs réponses puis **Valider** ; une réponse libre s'écrit dans le champ prévu.
+- **Sessions** : liste des onglets ouverts dans OpenCode, avec leur activité (● en cours). Touche une session pour l'afficher dans OpenCode. Coche une ou plusieurs cases pour envoyer la même demande à plusieurs sessions à la fois (la session d'origine est remise au premier plan après l'envoi ; une session occupée est signalée et ignorée). Un champ **filtrer** et un bouton **Tout cocher / Tout décocher** facilitent la sélection ; le filtre et les cibles cochées sont mémorisés sur le téléphone.
+- **Conversation** : suit les derniers messages de la session active (rafraîchissement automatique toutes les 2 secondes). Le Markdown est rendu (titres, listes, liens, tableaux, gras, code en ligne) et les blocs de code ont un bouton **Copier** (avec repli compatible HTTP local). Si tu as remonté dans la conversation, un bouton **↓ Nouveaux messages** apparaît ; ton brouillon de demande est conservé même après rechargement de la page.
+- **Questions** : quand OpenCode pose une question à choix multiples, elle apparaît en priorité en haut de la conversation (avec défilement et flash). Touche une ou plusieurs réponses puis **Valider** ; une réponse libre s'écrit dans le champ prévu. Le bouton **Refuser** ferme la question en attente.
 - **Demande** : écris ton message en bas puis **Envoyer** (ou `Ctrl+Entrée`). Pendant qu'OpenCode travaille, le bouton **Arrêter** permet d'interrompre la réponse.
+- **Alertes et hors ligne** : vibration et son (Web Audio) quand une question arrive ou qu'une réponse se termine, titre d'onglet dynamique, bouton **🔔 / 🔕** pour couper les alertes. Un bandeau signale si le PC est injoignable ou si OpenCode Desktop n'est pas connecté.
 
 La page est autonome (HTML/CSS/JS embarqués dans l'exécutable), compressée en gzip et ne charge aucune ressource externe. Le port par défaut est **8787** ; s'il est occupé, le suivant libre est utilisé et l'adresse affichée est mise à jour. Le serveur redémarre automatiquement au lancement de l'application si l'option est restée cochée. Les tentatives HTTPS (qui feraient attendre le navigateur) sont fermées immédiatement ; les chargements de page et les requêtes lentes sont journalisés dans `remote.log` (dossier de configuration).
 
 > Le code PIN circule en clair sur le réseau local (HTTP sans TLS) : réserve cet usage à un réseau domestique de confiance et ne redirige pas le port sur Internet.
+
+## Icône d'OpenCode Desktop
+
+La section **« Icône d'OpenCode »** des réglages remplace l'icône d'OpenCode Desktop sans toucher à celle d'OpenCode Skin :
+
+1. clique sur **« Choisir une icône… »** et sélectionne une image **ICO, PNG, JPG, BMP ou GIF** ;
+2. l'image est convertie en icône multi-tailles (16 à 256 px), enregistrée dans `%APPDATA%\OpenCodeSkin\opencode-icon.ico` (ou `data\` en mode portable) puis copiée dans `resources\icons\icon.ico` de l'installation d'OpenCode (l'original éventuel est sauvegardé dans `opencode-icon-orig.ico`) ;
+3. les raccourcis Windows d'OpenCode (Bureau, menu Démarrer, barre des tâches, épinglés) sont mis à jour et l'icône est appliquée aux fenêtres déjà ouvertes ;
+4. au lancement suivant d'OpenCode, l'icône personnalisée est réappliquée automatiquement.
+
+Le bouton **« Rétablir l'icône d'origine »** supprime l'icône personnalisée (ou remet l'originale sauvegardée), restaure l'emplacement d'icône d'origine des raccourcis (mémorisé dans `opencode-icon-shortcuts.json`) et remet l'icône d'OpenCode dans les fenêtres ouvertes. La réinitialisation complète des réglages rétablit aussi l'icône d'origine.
 
 ## Mode portable
 
@@ -216,7 +229,8 @@ src/OpenCodeSkin/
   Core/AppPaths.cs        chemins des données et détection du mode portable
   Core/RemoteServer.cs    serveur HTTP local (LAN) + code PIN + cookie de session
   Core/RemotePage.cs      page mobile française embarquée (HTML/CSS/JS)
-  Core/RemoteControl.cs   scripts CDP : sessions, envoi, messages, questions
+  Core/RemoteControl.cs   scripts CDP : sessions, envoi, messages, questions, refus
+  Core/OpenCodeIconService.cs icône d'OpenCode : conversion ICO, raccourcis, fenêtres
   Assets/app.ico          icône de l'application (exe, fenêtre, zone de notification)
   Core/ShortcutManager.cs raccourcis Windows et icône transparente
   Core/OpenCodeApp.cs     détection, patch asar, lancement, connexion CDP
@@ -225,6 +239,7 @@ src/OpenCodeSkin/
   Ui/ColorRow.cs          ligne de couleur (nuancier + hex)
   MainWindow.xaml(.cs)    interface, diaporama, reconnexion, tray, hotkey
   MainWindow.Remote.cs    API de la télécommande (état, envoi multi-sessions, réponses)
+  MainWindow.Icon.cs      réglage de l'icône d'OpenCode Desktop (aperçu, choix, rétablissement)
 dist/OpenCodeSkin.exe     version compilée
 ```
 

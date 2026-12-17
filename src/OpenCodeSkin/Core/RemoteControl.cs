@@ -18,6 +18,61 @@ public static class RemoteControl
     s = (s || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return n && s.length > n ? s.slice(0, n) + '…' : s;
   };
+  const escHtml = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  // Serialise le Markdown rendu par OpenCode en HTML restreint (liste blanche)
+  // et extrait les blocs de code a part (placeholders CODE0, CODE1...).
+  const serializeMd = (root, code) => {
+    const allowed = {
+      P: 1, BR: 1, UL: 1, OL: 1, LI: 1, STRONG: 1, EM: 1, B: 1, I: 1, CODE: 1,
+      BLOCKQUOTE: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1,
+      TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1, HR: 1, A: 1, DEL: 1, S: 1
+    };
+    const walk = (node) => {
+      if (node.nodeType === 3) return escHtml(node.nodeValue);
+      if (node.nodeType !== 1) return '';
+      const tag = node.tagName.toUpperCase();
+      if (tag === 'PRE') {
+        const codeEl = node.querySelector('code');
+        let lang = '';
+        const cls = (codeEl && codeEl.getAttribute('class')) || node.getAttribute('class') || '';
+        const m = cls.match(/(?:language|lang)-([a-z0-9_+#.-]+)/i);
+        if (m) lang = m[1];
+        if (!lang) lang = node.getAttribute('data-language') || (codeEl && codeEl.getAttribute('data-language')) || '';
+        const raw = (codeEl || node).innerText || (codeEl || node).textContent || '';
+        code.push({ lang: clean(lang, 24), text: raw.replace(/\r\n/g, '\n').replace(/\n$/, '') });
+        return '\u0000CODE' + (code.length - 1) + '\u0000';
+      }
+      if (tag === 'INPUT') {
+        return node.getAttribute('type') === 'checkbox' ? (node.checked ? '☑ ' : '☐ ') : '';
+      }
+      if (tag === 'IMG') {
+        const alt = node.getAttribute('alt') || '';
+        return alt ? escHtml(alt) : '';
+      }
+      let inner = '';
+      const children = Array.from(node.childNodes);
+      for (const child of children) inner += walk(child);
+      if (tag === 'A') {
+        const href = node.getAttribute('href') || '';
+        if (/^https?:\/\//i.test(href)) {
+          return '<a href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
+        }
+        return inner;
+      }
+      if (tag === 'CODE') return '<code>' + inner + '</code>';
+      if (allowed[tag]) {
+        if (tag === 'BR' || tag === 'HR') return '<' + tag.toLowerCase() + '>';
+        return '<' + tag.toLowerCase() + '>' + inner + '</' + tag.toLowerCase() + '>';
+      }
+      return inner;
+    };
+    let out = '';
+    const children = Array.from(root.childNodes);
+    for (const child of children) out += walk(child);
+    return out.trim();
+  };
   const tabEls = Array.from(document.querySelectorAll('[data-titlebar-tab]'));
   const sessions = [];
   for (const el of tabEls) {
@@ -51,6 +106,8 @@ public static class RemoteControl
     }
     let role = '';
     let text = '';
+    let html = '';
+    const code = [];
     if (kind.indexOf('user') >= 0) {
       role = 'user';
       const u = el.querySelector('[data-component="user-message"]');
@@ -63,7 +120,9 @@ public static class RemoteControl
       const body = el.querySelector('[data-component="markdown"], [data-component="text-part"]');
       if (!body) continue;
       role = 'assistant';
-      text = clean(el.innerText || el.textContent, 6000);
+      const md = el.querySelector('[data-component="markdown"]') || body;
+      text = clean(md.innerText || md.textContent, 6000);
+      html = serializeMd(md, code);
     } else {
       const u = el.querySelector('[data-component="user-message"]');
       if (u) { role = 'user'; text = clean(u.innerText || u.textContent, 6000); }
@@ -71,14 +130,16 @@ public static class RemoteControl
         const body = el.querySelector('[data-component="markdown"], [data-component="text-part"]');
         if (!body) continue;
         role = 'assistant';
-        text = clean(el.innerText || el.textContent, 6000);
+        const md = el.querySelector('[data-component="markdown"]') || body;
+        text = clean(md.innerText || md.textContent, 6000);
+        html = serializeMd(md, code);
       }
     }
-    if (!text) continue;
-    msgs.push({ idx, role, text });
+    if (!text && !html) continue;
+    msgs.push({ idx, role, text, html, code });
   }
   msgs.sort((a, b) => a.idx - b.idx);
-  const messages = msgs.slice(-14).map((m) => ({ role: m.role, text: m.text }));
+  const messages = msgs.slice(-14).map((m) => ({ role: m.role, text: m.text, html: m.html, code: m.code }));
 
   let question = null;
   const dock = document.querySelector('[data-component="dock-prompt"][data-kind="question"]');
@@ -416,6 +477,67 @@ public static class RemoteControl
   btn.click();
   await wait(420);
   return 'ok';
+})()
+""";
+
+    /// <summary>
+    /// Refuse (ferme) la question en attente : bouton « Refuser » de la
+    /// variante classique (aria-keyshortcuts="Escape"), bouton dismiss de la
+    /// variante expérimentale, sinon touche Échap sur le dock.
+    /// </summary>
+    public const string DismissScript = """
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const findDock = () => document.querySelector('[data-component="dock-prompt"][data-kind="question"]');
+  const dock = findDock();
+  if (!dock) return 'none';
+  const isDisabled = (b) => !b || b.disabled === true || b.getAttribute('aria-disabled') === 'true' || b.getAttribute('data-disabled') === 'true';
+
+  let btn = dock.querySelector('button[aria-keyshortcuts="Escape"]');
+  if (!btn) btn = dock.querySelector('[data-slot="question-dismiss"]');
+  if (!btn) btn = dock.querySelector('[data-action="question-dismiss"], [data-action="dismiss"]');
+  if (!btn) {
+    const foot = dock.querySelector('[data-slot="question-footer-actions"]');
+    const scope = foot || dock;
+    const btns = Array.from(scope.querySelectorAll('button')).filter((b) => {
+      const txt = ((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')).trim().toLowerCase();
+      const cls = (b.getAttribute('class') || '').toLowerCase();
+      return /refus|dismiss|annul|ignorer|rejet|passer|plus tard|later/.test(txt) || cls.indexOf('dismiss') >= 0;
+    });
+    if (btns.length) btn = btns[0];
+  }
+  if (!btn) {
+    const foot = dock.querySelector('[data-slot="question-footer-actions"]');
+    if (foot) {
+      const fb = Array.from(foot.querySelectorAll('button'));
+      if (fb.length >= 2) btn = fb[0];
+    }
+  }
+
+  if (btn && !isDisabled(btn)) {
+    try { btn.click(); } catch (e) {}
+    for (let i = 0; i < 5; i++) {
+      await wait(100);
+      if (!findDock()) return 'ok';
+    }
+    return 'stuck';
+  }
+
+  // Repli : touche Echap sur le dock (le gestionnaire React l'ecoute en bulle).
+  const cur = findDock() || dock;
+  try {
+    cur.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true
+    }));
+    cur.dispatchEvent(new KeyboardEvent('keyup', {
+      key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true
+    }));
+  } catch (e) {}
+  for (let i = 0; i < 5; i++) {
+    await wait(100);
+    if (!findDock()) return 'ok';
+  }
+  return btn ? 'stuck' : 'no-button';
 })()
 """;
 }

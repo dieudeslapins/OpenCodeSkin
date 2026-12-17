@@ -49,6 +49,10 @@ public sealed class SkinConfig : INotifyPropertyChanged
     private int _remotePort = 8787;
     private string _remotePin = "";
 
+    // ---- icône d'OpenCode Desktop ----
+    private bool _openCodeIconEnabled;
+    private string _openCodeIconName = "";
+
     public string Name { get => _name; set => Set(ref _name, value); }
     public SkinMode Mode { get => _mode; set => Set(ref _mode, value); }
 
@@ -150,6 +154,14 @@ public sealed class SkinConfig : INotifyPropertyChanged
     /// <summary>Code PIN à 6 chiffres exigé sur le téléphone.</summary>
     public string RemotePin { get => _remotePin; set => Set(ref _remotePin, value ?? ""); }
 
+    // ---- icône d'OpenCode Desktop ----
+
+    /// <summary>Remplace l'icône d'OpenCode Desktop (raccourcis, fenêtres, ressources).</summary>
+    public bool OpenCodeIconEnabled { get => _openCodeIconEnabled; set => Set(ref _openCodeIconEnabled, value); }
+
+    /// <summary>Nom du fichier choisi pour l'icône d'OpenCode (affiché dans les réglages).</summary>
+    public string OpenCodeIconName { get => _openCodeIconName; set => Set(ref _openCodeIconName, value ?? ""); }
+
     [JsonIgnore]
     public bool HasWallpapers => Wallpapers.Count > 0;
 
@@ -201,6 +213,7 @@ public sealed class SkinConfig : INotifyPropertyChanged
         WallpaperBlur = WallpaperBlur, AutoEnableInjection = AutoEnableInjection,
         AutoStart = AutoStart,
         RemoteEnabled = RemoteEnabled, RemotePort = RemotePort, RemotePin = RemotePin,
+        OpenCodeIconEnabled = OpenCodeIconEnabled, OpenCodeIconName = OpenCodeIconName,
         ChanEnabled = ChanEnabled, ChanCharacter = ChanCharacter,
     };
 
@@ -238,6 +251,8 @@ public sealed class SkinConfig : INotifyPropertyChanged
         _remoteEnabled = other.RemoteEnabled;
         _remotePort = other.RemotePort;
         _remotePin = other.RemotePin;
+        _openCodeIconEnabled = other.OpenCodeIconEnabled;
+        _openCodeIconName = other.OpenCodeIconName;
         NotifyAll();
     }
 }

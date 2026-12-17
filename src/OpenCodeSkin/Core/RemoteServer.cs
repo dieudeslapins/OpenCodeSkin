@@ -287,7 +287,9 @@ public sealed class RemoteServer : IDisposable
                     BodyBytes = GzippedPage.Value,
                     Headers =
                     {
-                        ["Content-Security-Policy"] = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+                        ["Content-Security-Policy"] = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+                        ["X-Frame-Options"] = "DENY",
+                        ["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
                         ["Content-Encoding"] = "gzip",
                         ["Vary"] = "Accept-Encoding",
                     },
@@ -298,7 +300,12 @@ public sealed class RemoteServer : IDisposable
                 Status = 200,
                 ContentType = "text/html; charset=utf-8",
                 Body = RemotePage.Html,
-                Headers = { ["Content-Security-Policy"] = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'" },
+                Headers =
+                {
+                    ["Content-Security-Policy"] = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+                    ["X-Frame-Options"] = "DENY",
+                    ["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+                },
             };
         }
         if (method == "GET" && path == "/favicon.ico")

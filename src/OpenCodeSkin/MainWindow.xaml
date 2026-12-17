@@ -274,6 +274,33 @@
                                  AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                  FontSize="11" />
 
+                        <TextBlock Text="ICÔNE D'OPENCODE" Style="{StaticResource SectionTitle}"
+                                   Margin="0,16,0,8" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="56" Height="56" CornerRadius="12" Background="#0c0d13"
+                                    BorderBrush="#1e222e" BorderThickness="1" Margin="0,0,12,0" Padding="8">
+                                <Image x:Name="OpenCodeIconPreview" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="OpenCodeIconNameText" Text="Icône d'origine" FontSize="12"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="OpenCodeIconHint" FontSize="10.5" Foreground="#7d8298"
+                                           TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Text="Choisis une icône (ICO, PNG, JPG, BMP ou GIF) pour remplacer celle d'OpenCode Desktop sur les raccourcis et les fenêtres ouvertes." />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button x:Name="OpenCodeIconChooseBtn" Style="{StaticResource ChipButton}"
+                                    Content="Choisir une icône…" Margin="0,0,6,4" />
+                            <Button x:Name="OpenCodeIconResetBtn" Style="{StaticResource ChipButton}"
+                                    Content="Rétablir l'icône d'origine" Margin="0,0,0,4" />
+                        </WrapPanel>
+
                         <TextBlock Text="TÉLÉCOMMANDE TÉLÉPHONE (RÉSEAU LOCAL)" Style="{StaticResource SectionTitle}"
                                    Margin="0,16,0,8" />
                         <CheckBox x:Name="RemoteToggle" Style="{StaticResource DarkCheck}"

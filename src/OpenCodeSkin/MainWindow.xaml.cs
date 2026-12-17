@@ -136,6 +136,7 @@ public partial class MainWindow : Window
             _heartbeatTimer.Stop();
             _watchTimer.Stop();
             StopRemoteServer();
+            _iconService.Dispose();
             UnregisterWindowHooks();
             DisposeTray();
             WallpaperMediaServer.Instance.Dispose();
@@ -186,6 +187,7 @@ public partial class MainWindow : Window
             ApplyConfigToUi();
             WireWallpaperUi();
             WireRemoteUi();
+            WireIconUi();
 
             // Lecture de l'index asar hors du thread d'interface : sur un
             // démarrage à froid, l'archive de 240 Mo peut être lente.
@@ -194,6 +196,7 @@ public partial class MainWindow : Window
             _ready = true;
             RefreshPatchUi();
             StartRemoteIfEnabled();
+            await ApplyIconOnStartupAsync();
 
             await PrepareWallpaperAsync(force: true);
             Preview.Palette = ThemeCss.Resolve(_config);
@@ -258,6 +261,7 @@ public partial class MainWindow : Window
         UpdateWallpaperLabels();
         UpdateChanHint();
         RefreshRemoteUi();
+        RefreshIconUi();
     }
 
     private void PopulateChanCharacters()
@@ -544,6 +548,8 @@ public partial class MainWindow : Window
             }
             return;
         }
+
+        if (_config.OpenCodeIconEnabled) ScheduleIconWindowRefresh();
 
         if (!_injectionEnabled) return;
 
@@ -1781,6 +1787,10 @@ public partial class MainWindow : Window
 
     private async void ResetBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_iconBusy && (_config.OpenCodeIconEnabled || OpenCodeIconService.IsCustomized(_app?.ExePath)))
+        {
+            await RestoreOpenCodeIconAsync(updateConfig: false, userAsked: false);
+        }
         _config.CopyFrom(new SkinConfig());
         _wallpaperError = null;
         PopulateFonts();

@@ -128,7 +128,38 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
 .primary:disabled{opacity:.45;}
 .danger{padding:10px 12px;border-radius:12px;background:rgba(224,93,93,.16);color:#ff9b9b;font-weight:600;font-size:13px;border:1px solid rgba(224,93,93,.4);white-space:nowrap;}
 .new-msg{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:#0b0d12;font-weight:600;font-size:12.5px;padding:7px 14px;border-radius:99px;box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:20;white-space:nowrap;}
-#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:88vw;background:#232838;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:50;text-align:center;}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:88vw;background:#232838;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:70;text-align:center;}
+/* model + attachments */
+.model-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+.model-chip{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#0d0f17;text-align:left;font-size:12.5px;}
+.model-chip:disabled{opacity:.5;}
+.model-chip .mlabel{color:var(--muted);flex-shrink:0;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;}
+.model-chip .mname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600;}
+.model-chip .mchev{color:var(--muted);flex-shrink:0;}
+.attach-btn{flex-shrink:0;padding:7px 10px;border-radius:10px;font-size:12.5px;}
+.attach-btn:disabled{opacity:.5;}
+.attach-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+.att-chip{display:flex;align-items:center;gap:6px;max-width:100%;padding:4px 4px 4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:12px;}
+.att-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;}
+.att-sub{color:var(--muted);font-size:10px;flex-shrink:0;}
+.att-x{width:20px;height:20px;border-radius:6px;background:rgba(224,93,93,.16);color:#ff9b9b;font-size:13px;line-height:1;flex-shrink:0;}
+.att-x:disabled{opacity:.5;}
+.sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;}
+.sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);}
+.sheet-panel{position:relative;width:100%;max-width:520px;max-height:82dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5);}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.sheet-title{font-size:16px;font-weight:600;}
+.sheet-sub{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word;}
+#model-filter{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0f17;font-size:15px;outline:none;margin-bottom:8px;}
+#model-filter:focus{border-color:var(--accent);}
+.model-list{display:flex;flex-direction:column;gap:5px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:60px;}
+.model-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#111420;font-size:14px;}
+.model-opt.active{border-color:var(--accent);background:rgba(122,162,247,.16);}
+.model-opt:disabled{opacity:.5;}
+.model-opt .mopt-name{flex:1;min-width:0;overflow-wrap:anywhere;}
+.model-opt .mopt-tag{font-size:10.5px;color:var(--green);background:rgba(78,201,122,.12);padding:2px 6px;border-radius:99px;flex-shrink:0;}
+.model-opt .mopt-check{color:var(--accent);font-weight:700;flex-shrink:0;}
+.sheet-msg{min-height:18px;margin-top:8px;font-size:12.5px;color:var(--muted);text-align:center;}
 </style>
 </head>
 <body>
@@ -198,6 +229,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
       <span id="send-target-label">Envoi vers la session active</span>
       <button id="clear-sel" class="ghost small hidden" type="button">Effacer la sélection</button>
     </div>
+    <div class="model-row">
+      <button id="model-btn" class="model-chip" type="button" aria-label="Choisir le modèle d'IA">
+        <span class="mlabel">Modèle</span>
+        <span id="model-name" class="mname">—</span>
+        <span class="mchev" aria-hidden="true">▾</span>
+      </button>
+      <button id="attach-btn" class="ghost attach-btn" type="button" aria-label="Importer des fichiers">📎 Joindre</button>
+      <input id="file-input" type="file" multiple class="hidden" aria-label="Choisir des fichiers à importer">
+    </div>
+    <div id="attach-list" class="attach-list hidden"></div>
     <div class="composer-row">
       <textarea id="text" rows="1" placeholder="Écrire une demande…"></textarea>
       <div class="actions">
@@ -206,6 +247,22 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
       </div>
     </div>
   </footer>
+</div>
+
+<div id="model-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="model-sheet-title">
+  <div class="sheet-backdrop" id="model-backdrop"></div>
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div>
+        <div id="model-sheet-title" class="sheet-title">Choisir le modèle d'IA</div>
+        <div id="model-current" class="sheet-sub"></div>
+      </div>
+      <button id="model-close" class="ghost icon-btn" type="button" aria-label="Fermer">✕</button>
+    </div>
+    <input id="model-filter" type="search" placeholder="Filtrer les modèles…" autocomplete="off" aria-label="Filtrer les modèles">
+    <div id="model-list" class="model-list"></div>
+    <div id="model-msg" class="sheet-msg" role="status"></div>
+  </div>
 </div>
 
 <div id="toast" class="hidden"></div>
@@ -266,6 +323,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
   let prevQuestionSig = '';
   let prevMessagesKey = '';
   let prevActive = '';
+  let uploading = false;
+  let modelBusy = false;
+  let modelsLoading = false;
+  let modelSheetOpen = false;
+  let models = [];
+  let modelFilter = '';
 
   function saveTargets() { lsSet(LS.targets, JSON.stringify([...selected])); }
 
@@ -398,6 +461,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
   function showLogin(message) {
     const wasApp = !$('app').classList.contains('hidden');
     authed = false;
+    modelSheetOpen = false;
+    $('model-sheet').classList.add('hidden');
     $('app').classList.add('hidden');
     $('login').classList.remove('hidden');
     if (message) $('login-err').textContent = message;
@@ -507,6 +572,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
     renderQuestion();
     renderConversation();
     renderComposerState();
+    if (modelSheetOpen && !modelBusy && !modelsLoading) {
+      $('model-current').textContent = 'Actuel : ' + ((s && s.model) || '—');
+      if (models.length) renderModelList();
+    }
     if (s.question && newQuestion) scrollToQuestion(true);
     updateTitle();
   }
@@ -695,34 +764,258 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
     $('q-refuse').disabled = actionBusy;
   }
 
+  function renderAttachments() {
+    const box = $('attach-list');
+    const atts = (state && state.attachments) || [];
+    if (!atts.length) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    const disabled = (actionBusy || uploading || modelBusy) ? 'disabled' : '';
+    box.innerHTML = atts.map((a, i) => {
+      const title = a.title || ('Fichier ' + (i + 1));
+      const sub = a.subtitle ? `<span class="att-sub">${esc(a.subtitle)}</span>` : '';
+      return `<span class="att-chip"><span class="att-name" title="${esc(title)}">${esc(title)}</span>${sub}<button class="att-x" type="button" data-att="${i}" aria-label="Retirer ${esc(title)}" ${disabled}>×</button></span>`;
+    }).join('');
+  }
+
   function renderComposerState() {
     const label = $('send-target-label');
     const clear = $('clear-sel');
     const n = selected.size;
+    const active = activeSession();
+    const activeId = state ? state.activeId : '';
+    const atts = (state && state.attachments) || [];
     if (n > 0) {
       label.textContent = 'Envoi vers ' + n + ' session' + (n > 1 ? 's' : '') + ' sélectionnée' + (n > 1 ? 's' : '');
       clear.classList.remove('hidden');
     } else {
-      const active = activeSession();
       label.textContent = active
         ? 'Envoi vers : ' + (active.title || 'session active')
         : 'Aucune session active';
       clear.classList.add('hidden');
     }
+    if (atts.length && !(n === 1 && selected.has(activeId))) {
+      label.textContent = n > 0
+        ? 'Pièces jointes : envoi vers la session active uniquement'
+        : 'Pièces jointes vers : ' + (active ? (active.title || 'session active') : 'la session active');
+    }
+
+    const connected = !!state && state.connected !== false;
+    const offline = !state || state.connected === false;
+    const modelBtn = $('model-btn');
+    const modelName = $('model-name');
+    const currentModel = (state && state.model) || '';
+    modelName.textContent = currentModel || (offline ? 'OpenCode hors ligne' : 'Modèle indisponible');
+    modelBtn.disabled = actionBusy || uploading || modelBusy || offline || !currentModel;
+
+    const attachBtn = $('attach-btn');
+    attachBtn.textContent = uploading ? 'Envoi…' : '📎 Joindre';
+    attachBtn.disabled = actionBusy || uploading || modelBusy || !connected;
+
     const busy = !!(state && state.busy);
-    const activeId = state ? state.activeId : '';
     const stop = $('stop-btn');
     if (busy && n === 0) stop.classList.remove('hidden');
     else stop.classList.add('hidden');
 
     const send = $('send-btn');
-    send.disabled = actionBusy || !$('text').value.trim() ||
+    send.disabled = actionBusy || uploading || modelBusy || !$('text').value.trim() ||
       (!activeId && n === 0) || (busy && n === 0);
-    send.textContent = actionBusy ? 'Envoi…' : (n > 1 ? ('Envoyer à ' + n) : 'Envoyer');
+    send.textContent = actionBusy ? 'Envoi…' : (uploading ? 'Import…' : (n > 1 ? ('Envoyer à ' + n) : 'Envoyer'));
+    renderAttachments();
+  }
+
+  // ---- modeles ----
+  function normModel(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function stripModelTag(s) {
+    return normModel(s).replace(/\s+(gratuit|free)$/, '').trim();
+  }
+  function isCurrentModel(name) {
+    const cur = state && state.model;
+    if (!cur) return false;
+    return stripModelTag(cur) === stripModelTag(name);
+  }
+
+  function renderModelList() {
+    const box = $('model-list');
+    if (!box) return;
+    const q = normModel(modelFilter);
+    const rows = (models || []).filter((m) =>
+      !q || normModel(m.name).includes(q) || normModel(m.tag).includes(q));
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">Aucun modèle ne correspond au filtre.</div>';
+      return;
+    }
+    const disabled = modelBusy ? 'disabled' : '';
+    box.innerHTML = rows.map((m) => {
+      const active = isCurrentModel(m.name);
+      const tag = m.tag ? `<span class="mopt-tag">${esc(m.tag)}</span>` : '';
+      const check = active ? '<span class="mopt-check" aria-label="Modèle actuel">✓</span>' : '';
+      return `<button class="model-opt ${active ? 'active' : ''}" type="button" data-model="${esc(m.name)}" ${disabled}>
+        <span class="mopt-name">${esc(m.name)}</span>${tag}${check}
+      </button>`;
+    }).join('');
+  }
+
+  function openModelSheet() {
+    if (actionBusy || uploading || modelBusy) return;
+    if (!state || state.connected === false || !state.model) {
+      toast('Modèle indisponible');
+      return;
+    }
+    modelSheetOpen = true;
+    models = [];
+    modelFilter = '';
+    $('model-filter').value = '';
+    $('model-list').innerHTML = '';
+    $('model-msg').textContent = '';
+    $('model-current').textContent = 'Actuel : ' + (state.model || '—');
+    $('model-sheet').classList.remove('hidden');
+    setTimeout(() => { try { $('model-filter').focus(); } catch (e) {} }, 80);
+    loadModels();
+  }
+
+  function closeModelSheet() {
+    modelSheetOpen = false;
+    $('model-sheet').classList.add('hidden');
+  }
+
+  async function loadModels() {
+    if (modelsLoading) return;
+    modelsLoading = true;
+    modelBusy = true;
+    renderComposerState();
+    $('model-msg').textContent = 'Chargement des modèles…';
+    try {
+      const r = await api('GET', '/api/models');
+      if (r.status === 401) { closeModelSheet(); showLogin('Session expirée.'); return; }
+      if (r.status === 0) { setConn(false); $('model-msg').textContent = 'PC injoignable'; return; }
+      if (!r.data || !r.data.ok) {
+        $('model-msg').textContent = (r.data && r.data.error) || 'Liste des modèles indisponible';
+        return;
+      }
+      models = Array.isArray(r.data.models) ? r.data.models : [];
+      const cur = (state && state.model) || (r.data.current && r.data.current.model) || '';
+      $('model-current').textContent = 'Actuel : ' + (cur || '—');
+      $('model-msg').textContent = models.length ? '' : 'Aucun modèle disponible';
+      renderModelList();
+    } finally {
+      modelsLoading = false;
+      modelBusy = false;
+      if (modelSheetOpen) renderModelList();
+      renderComposerState();
+    }
+  }
+
+  async function selectModel(name) {
+    if (!name || modelBusy) return;
+    modelBusy = true;
+    if (modelSheetOpen) renderModelList();
+    renderComposerState();
+    $('model-msg').textContent = 'Sélection de ' + name + '…';
+    try {
+      const r = await api('POST', '/api/model', { name });
+      if (r.status === 401) { closeModelSheet(); showLogin('Session expirée.'); return; }
+      if (r.status === 0) { setConn(false); $('model-msg').textContent = 'PC injoignable'; return; }
+      if (r.data && r.data.state) applyState(r.data.state);
+      if (r.data && r.data.ok) {
+        $('model-msg').textContent = '';
+        modelBusy = false;
+        closeModelSheet();
+        toast('Modèle : ' + ((state && state.model) || name));
+        return;
+      }
+      const msg = (r.data && r.data.error) || 'Sélection impossible';
+      $('model-msg').textContent = msg;
+      if (!modelSheetOpen) toast(msg);
+    } finally {
+      modelBusy = false;
+      if (modelSheetOpen) renderModelList();
+      renderComposerState();
+    }
+  }
+
+  // ---- pieces jointes ----
+  async function uploadRemoteFile(file) {
+    let res;
+    try {
+      res = await fetch('/api/attach?name=' + encodeURIComponent(file.name || 'fichier'), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file
+      });
+    } catch (e) {
+      return { status: 0, data: { error: 'PC injoignable' } };
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    return { status: res.status, data: data || {} };
+  }
+
+  async function importFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length || uploading) return;
+    if (!state || state.connected === false) { toast('OpenCode n\'est pas connecté'); return; }
+    const maxBytes = 20 * 1024 * 1024;
+    const accepted = [];
+    for (const f of files.slice(0, 8)) {
+      if (!f.size) { toast(f.name + ' est vide'); continue; }
+      if (f.size > maxBytes) { toast(f.name + ' dépasse 20 Mo'); continue; }
+      accepted.push(f);
+    }
+    if (!accepted.length) return;
+    uploading = true;
+    renderComposerState();
+    let okCount = 0;
+    let lastError = '';
+    try {
+      for (const file of accepted) {
+        const r = await uploadRemoteFile(file);
+        if (r.status === 401) { showLogin('Session expirée.'); return; }
+        if (r.status === 0) { setConn(false); toast('PC injoignable'); break; }
+        if (r.data && r.data.state) applyState(r.data.state);
+        if (r.data && r.data.ok) okCount++;
+        else lastError = (r.data && r.data.error) || ('Import impossible : ' + file.name);
+      }
+      if (okCount > 0 && !lastError) {
+        toast(okCount > 1 ? okCount + ' fichiers importés' : 'Fichier importé');
+      } else if (okCount > 0 && lastError) {
+        toast(okCount + ' importé(s), erreur : ' + lastError);
+      } else if (lastError) {
+        toast(lastError);
+      }
+    } finally {
+      uploading = false;
+      renderComposerState();
+    }
+  }
+
+  async function removeAttachment(index) {
+    if (actionBusy || uploading || modelBusy) return;
+    actionBusy = true;
+    renderComposerState();
+    renderQuestion();
+    try {
+      const r = await api('POST', '/api/detach', { index });
+      if (r.status === 401) { showLogin('Session expirée.'); return; }
+      if (r.status === 0) { setConn(false); toast('PC injoignable'); return; }
+      if (r.data && r.data.state) applyState(r.data.state);
+      if (r.data && r.data.ok) toast('Pièce jointe retirée');
+      else toast((r.data && r.data.error) || 'Retrait impossible');
+    } finally {
+      actionBusy = false;
+      renderComposerState();
+      renderQuestion();
+    }
   }
 
   async function refresh() {
-    if (!authed || actionBusy || polling) return;
+    if (!authed || actionBusy || uploading || modelBusy || polling) return;
     polling = true;
     try {
       const r = await api('GET', '/api/state');
@@ -809,6 +1102,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
     if (!text) { toast('Écris une demande'); return; }
     const ids = selected.size ? [...selected] : (state && state.activeId ? [state.activeId] : []);
     if (!ids.length) { toast('Aucune session cible'); return; }
+    const atts = (state && state.attachments) || [];
+    if (atts.length && !(ids.length === 1 && ids[0] === state.activeId)) {
+      toast('Retire la sélection multiple : les pièces jointes ne peuvent être envoyées qu\'à la session active');
+      return;
+    }
     actionBusy = true;
     renderComposerState();
     try {
@@ -894,6 +1192,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
     lastSessions = ''; lastMessages = ''; lastQuestion = ''; lastActive = '';
     hasUnread = false;
     hideNewMsgBtn();
+    closeModelSheet();
     showLogin('');
   });
 
@@ -1033,6 +1332,36 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
   });
   $('send-btn').addEventListener('click', sendPrompt);
   $('stop-btn').addEventListener('click', stopActive);
+
+  $('model-btn').addEventListener('click', openModelSheet);
+  $('model-close').addEventListener('click', closeModelSheet);
+  $('model-backdrop').addEventListener('click', closeModelSheet);
+  $('model-filter').addEventListener('input', (ev) => {
+    modelFilter = ev.target.value || '';
+    renderModelList();
+  });
+  $('model-list').addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-model]') : null;
+    if (btn && !btn.disabled) selectModel(btn.getAttribute('data-model'));
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && modelSheetOpen) closeModelSheet();
+  });
+
+  $('attach-btn').addEventListener('click', () => {
+    if (actionBusy || uploading || modelBusy) return;
+    $('file-input').click();
+  });
+  $('file-input').addEventListener('change', (ev) => {
+    const files = Array.from(ev.target.files || []);
+    ev.target.value = '';
+    importFiles(files);
+  });
+  $('attach-list').addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-att]') : null;
+    if (!btn || btn.disabled) return;
+    removeAttachment(Number(btn.getAttribute('data-att')));
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refresh();

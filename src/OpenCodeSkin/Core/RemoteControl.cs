@@ -197,6 +197,17 @@ public static class RemoteControl
   const busy = (activeTab && activeTab.busy) || subBusy;
   const hasComposer = !!document.querySelector('form[data-component="composer"] [data-component="composer-editor"]');
 
+  const modelBtn = document.querySelector('button[data-action="composer-model"]');
+  const modelVariantBtn = document.querySelector('button[aria-label="Choisir la variante du modèle"]');
+  const attachments = Array.from(document.querySelectorAll('[data-component="composer-attachments"] [data-component="attachment-card"]')).map((el) => {
+    const titleEl = el.querySelector('[data-slot="attachment-card-title"]');
+    const subEl = el.querySelector('[data-slot="attachment-card-subtitle"]');
+    return {
+      title: clean(titleEl ? titleEl.textContent : (el.innerText || el.textContent), 180),
+      subtitle: clean(subEl ? subEl.textContent : '', 60)
+    };
+  }).filter((a) => !!a.title);
+
   return JSON.stringify({
     ok: true,
     connected: true,
@@ -205,7 +216,10 @@ public static class RemoteControl
     messages,
     question,
     busy,
-    hasComposer
+    hasComposer,
+    model: modelBtn ? clean(modelBtn.innerText || modelBtn.textContent, 140) : '',
+    variant: modelVariantBtn ? clean(modelVariantBtn.innerText || modelVariantBtn.textContent, 60) : '',
+    attachments
   });
 })()
 """;
@@ -540,4 +554,197 @@ public static class RemoteControl
   return btn ? 'stuck' : 'no-button';
 })()
 """;
+
+    // ------------------------------------------------------------------ modele
+
+    private const string CloseModelDialogJs = """
+  const closeModelDialog = async (dlg) => {
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true
+      }));
+    } catch (e) {}
+    for (let i = 0; i < 12; i++) {
+      await wait(80);
+      if (!document.querySelector('[role="dialog"]')) return;
+    }
+    const closeBtn = dlg && dlg.querySelector('[data-slot="dialog-close-button"]');
+    if (closeBtn) {
+      try { closeBtn.click(); } catch (e) {}
+      await wait(150);
+    }
+  };
+""";
+
+    /// <summary>
+    /// Ouvre le sélecteur de modèle d'OpenCode, lit la liste des modèles
+    /// gratuits proposés puis referme le dialogue sans rien changer.
+    /// Renvoie une chaîne JSON.
+    /// </summary>
+    public static readonly string ModelsScript = """
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+__CLOSE__
+  const findModelDialog = () => {
+    const all = Array.from(document.querySelectorAll('[role="dialog"]'));
+    return all.find((d) => d.querySelector('[data-section="free-models"], [data-slot="menu-scroll-content"]')) || null;
+  };
+  const modelBtn = document.querySelector('button[data-action="composer-model"]');
+  if (!modelBtn) return JSON.stringify({ ok: false, error: 'Sélecteur de modèle introuvable' });
+  let dlg = findModelDialog();
+  if (!dlg && document.querySelector('[role="dialog"]')) {
+    return JSON.stringify({ ok: false, error: 'Fenêtre de dialogue déjà ouverte' });
+  }
+  if (!dlg) {
+    modelBtn.click();
+    for (let i = 0; i < 45; i++) {
+      await wait(80);
+      dlg = findModelDialog();
+      if (dlg) break;
+    }
+  }
+  if (!dlg) return JSON.stringify({ ok: false, error: 'Sélecteur de modèle introuvable' });
+  const scope = dlg.querySelector('[data-section="free-models"]') || dlg.querySelector('[data-slot="menu-scroll-content"]') || dlg;
+  const btnEls = Array.from(scope.querySelectorAll('button')).filter((b) => !b.hasAttribute('data-provider-id'));
+  const models = [];
+  const seen = new Set();
+  for (const b of btnEls) {
+    const nameEl = b.querySelector('span.truncate, span.min-w-0.truncate');
+    const name = ((nameEl ? nameEl.textContent : b.textContent) || '').replace(/\s+/g, ' ').trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const tagEl = b.querySelector('[data-component="tag"]');
+    const tag = tagEl ? (tagEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    models.push({ name, tag });
+  }
+  const variantBtn = document.querySelector('button[aria-label="Choisir la variante du modèle"]');
+  const current = {
+    model: (modelBtn.innerText || modelBtn.textContent || '').replace(/\s+/g, ' ').trim(),
+    variant: variantBtn ? (variantBtn.innerText || variantBtn.textContent || '').replace(/\s+/g, ' ').trim() : ''
+  };
+  await closeModelDialog(dlg);
+  if (!models.length) return JSON.stringify({ ok: false, error: 'Aucun modèle disponible', current });
+  return JSON.stringify({ ok: true, models, current });
+})()
+""".Replace("__CLOSE__", CloseModelDialogJs);
+
+    /// <summary>
+    /// Sélectionne un modèle d'IA dans le dialogue « Sélectionner un modèle »
+    /// d'OpenCode en cliquant sur l'option dont le nom correspond.
+    /// Renvoie une chaîne JSON.
+    /// </summary>
+    public static string SelectModelScript(string name)
+    {
+        return """
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wanted = __NAME__;
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const stripTag = (s) => norm(s).replace(/\s+(gratuit|free)$/, '').trim();
+__CLOSE__
+  const findModelDialog = () => {
+    const all = Array.from(document.querySelectorAll('[role="dialog"]'));
+    return all.find((d) => d.querySelector('[data-section="free-models"], [data-slot="menu-scroll-content"]')) || null;
+  };
+  const modelBtn = document.querySelector('button[data-action="composer-model"]');
+  if (!modelBtn) return JSON.stringify({ ok: false, error: 'Sélecteur de modèle introuvable' });
+  let dlg = findModelDialog();
+  if (!dlg && document.querySelector('[role="dialog"]')) {
+    return JSON.stringify({ ok: false, error: 'Fenêtre de dialogue déjà ouverte' });
+  }
+  if (!dlg) {
+    modelBtn.click();
+    for (let i = 0; i < 45; i++) {
+      await wait(80);
+      dlg = findModelDialog();
+      if (dlg) break;
+    }
+  }
+  if (!dlg) return JSON.stringify({ ok: false, error: 'Sélecteur de modèle introuvable' });
+  const scope = dlg.querySelector('[data-section="free-models"]') || dlg.querySelector('[data-slot="menu-scroll-content"]') || dlg;
+  const btnEls = Array.from(scope.querySelectorAll('button')).filter((b) => !b.hasAttribute('data-provider-id'));
+  const readName = (b) => {
+    const nameEl = b.querySelector('span.truncate, span.min-w-0.truncate');
+    return ((nameEl ? nameEl.textContent : b.textContent) || '').replace(/\s+/g, ' ').trim();
+  };
+  const target = btnEls.find((b) => norm(readName(b)) === norm(wanted)) ||
+                 btnEls.find((b) => stripTag(readName(b)) === stripTag(wanted));
+  if (!target) {
+    await closeModelDialog(dlg);
+    return JSON.stringify({ ok: false, error: 'Modèle introuvable' });
+  }
+  target.click();
+  for (let i = 0; i < 50; i++) {
+    await wait(100);
+    if (!document.querySelector('[role="dialog"]')) break;
+  }
+  if (document.querySelector('[role="dialog"]')) {
+    await closeModelDialog(document.querySelector('[role="dialog"]'));
+    return JSON.stringify({ ok: false, error: 'Sélection du modèle impossible' });
+  }
+  await wait(160);
+  const afterBtn = document.querySelector('button[data-action="composer-model"]');
+  const variantBtn = document.querySelector('button[aria-label="Choisir la variante du modèle"]');
+  const model = afterBtn ? (afterBtn.innerText || afterBtn.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  const variant = variantBtn ? (variantBtn.innerText || variantBtn.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  return JSON.stringify({ ok: true, model, variant });
+})()
+""".Replace("__NAME__", Js(name)).Replace("__CLOSE__", CloseModelDialogJs);
+    }
+
+    // ------------------------------------------------------------------ pieces jointes
+
+    /// <summary>Expression qui renvoie l'élément input[type=file] du composeur (objet, pour DOM.setFileInputFiles).</summary>
+    public const string AttachInputProbeScript = """
+(() => {
+  const form = document.querySelector('form[data-component="composer"]');
+  if (!form) return null;
+  const parent = form.parentElement;
+  const input = parent ? parent.querySelector('input[type="file"]') : null;
+  return input || document.querySelector('input[type="file"]');
+})()
+""";
+
+    public static string AttachWaitScript(int beforeCount)
+    {
+        return """
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const target = __COUNT__;
+  for (let i = 0; i < 60; i++) {
+    if (document.querySelectorAll('[data-component="composer-attachments"] [data-component="attachment-card"]').length > target) return 'ok';
+    await wait(80);
+  }
+  return 'timeout';
+})()
+""".Replace("__COUNT__", beforeCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public static string DetachScript(int index)
+    {
+        return """
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cards = () => Array.from(document.querySelectorAll('[data-component="composer-attachments"] [data-component="attachment-card"]'));
+  const list = cards();
+  const card = list[__INDEX__];
+  if (!card) return 'none';
+  const before = list.length;
+  let group = card;
+  for (let k = 0; k < 4 && group; k++) {
+    if (group.querySelector && group.querySelector('button')) break;
+    group = group.parentElement;
+  }
+  let btn = group ? group.querySelector('button[aria-label*="upprimer"], button[aria-label*="emove"], button[aria-label*="etirer"]') : null;
+  if (!btn && group) btn = group.querySelector('button');
+  if (!btn) return 'no-button';
+  try { btn.click(); } catch (e) {}
+  for (let i = 0; i < 14; i++) {
+    await wait(80);
+    if (cards().length < before) return 'ok';
+  }
+  return 'stuck';
+})()
+""".Replace("__INDEX__", index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
 }

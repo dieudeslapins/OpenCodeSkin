@@ -19,6 +19,7 @@ public sealed class RemoteHttpRequest
     public Dictionary<string, string> Query { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> Headers { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public string Body { get; init; } = "";
+    public byte[]? BodyBytes { get; init; }
 }
 
 public sealed class RemoteHttpResponse
@@ -40,6 +41,7 @@ public sealed class RemoteServer : IDisposable
     private const int TokenHours = 12;
     private const int MaxAttempts = 5;
     private const int BlockSeconds = 30;
+    private const int MaxBodyBytes = 24 * 1024 * 1024;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -241,7 +243,7 @@ public sealed class RemoteServer : IDisposable
                 RemoteHttpRequest? request;
                 using (var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
                 {
-                    readTimeout.CancelAfter(TimeSpan.FromSeconds(12));
+                    readTimeout.CancelAfter(TimeSpan.FromSeconds(40));
                     request = await ReadRequestAsync(stream, first[0], readTimeout.Token);
                 }
                 if (request == null)
@@ -517,7 +519,7 @@ public sealed class RemoteServer : IDisposable
         {
             int.TryParse(cl, out contentLength);
         }
-        if (contentLength < 0 || contentLength > 512 * 1024) return null;
+        if (contentLength < 0 || contentLength > MaxBodyBytes) return null;
 
         var bodyStart = headerEnd + 4;
         var bodyBytes = new byte[contentLength];
@@ -532,7 +534,9 @@ public sealed class RemoteServer : IDisposable
         }
         if (offset != contentLength) return null;
 
-        var body = contentLength > 0 ? Encoding.UTF8.GetString(bodyBytes, 0, contentLength) : "";
+        var contentType = headers.TryGetValue("content-type", out var ctHeader) ? ctHeader : "";
+        var binaryBody = contentType.StartsWith("application/octet-stream", StringComparison.OrdinalIgnoreCase);
+        var body = contentLength > 0 && !binaryBody ? Encoding.UTF8.GetString(bodyBytes, 0, contentLength) : "";
 
         return new RemoteHttpRequest
         {
@@ -541,6 +545,7 @@ public sealed class RemoteServer : IDisposable
             Query = query,
             Headers = headers,
             Body = body,
+            BodyBytes = binaryBody ? bodyBytes : null,
         };
     }
 

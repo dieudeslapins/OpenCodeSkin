@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -212,6 +213,14 @@ public partial class MainWindow
                     return await HandleRemoteDismissAsync();
                 case "/api/stop":
                     return await HandleRemoteStopAsync();
+                case "/api/models":
+                    return await HandleRemoteModelsAsync();
+                case "/api/model":
+                    return await HandleRemoteModelAsync(request);
+                case "/api/attach":
+                    return await HandleRemoteAttachAsync(request);
+                case "/api/detach":
+                    return await HandleRemoteDetachAsync(request);
                 default:
                     return RemoteServer.Json(404, new { ok = false, error = "introuvable" });
             }
@@ -233,7 +242,7 @@ public partial class MainWindow
     }
 
     private static readonly JsonElement OfflineState = JsonSerializer.Deserialize<JsonElement>(
-        "{\"ok\":true,\"connected\":false,\"sessions\":[],\"activeId\":\"\",\"messages\":[],\"question\":null,\"busy\":false,\"hasComposer\":false}");
+        "{\"ok\":true,\"connected\":false,\"sessions\":[],\"activeId\":\"\",\"messages\":[],\"question\":null,\"busy\":false,\"hasComposer\":false,\"model\":\"\",\"variant\":\"\",\"attachments\":[]}");
 
     private async Task<JsonElement> SnapshotAsync()
     {
@@ -396,6 +405,245 @@ public partial class MainWindow
         if (raw == "ok") return RemoteServer.Json(200, new { ok = true, state });
         if (raw == "idle") return RemoteServer.Json(200, new { ok = false, error = "Aucune réponse en cours", state });
         return RemoteServer.Json(200, new { ok = false, error = "Arrêt impossible", state });
+    }
+
+    private async Task<RemoteHttpResponse> HandleRemoteModelsAsync()
+    {
+        if (_client == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté" });
+        }
+        var raw = await EvalRemoteAsync(RemoteControl.ModelsScript, 14);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté" });
+        }
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            return RemoteServer.Json(200, doc.RootElement.Clone());
+        }
+        catch
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "Liste des modèles indisponible" });
+        }
+    }
+
+    private async Task<RemoteHttpResponse> HandleRemoteModelAsync(RemoteHttpRequest request)
+    {
+        var body = ParseBody(request.Body);
+        var name = (GetString(body, "name") ?? GetString(body, "model") ?? "").Trim();
+        if (name.Length == 0)
+        {
+            return RemoteServer.Json(400, new { ok = false, error = "Modèle manquant" });
+        }
+        if (name.Length > 200) name = name[..200];
+        if (_client == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté", state = await SnapshotAsync() });
+        }
+
+        var raw = await EvalRemoteAsync(RemoteControl.SelectModelScript(name), 16);
+        if (raw == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté", state = await SnapshotAsync() });
+        }
+        var ok = false;
+        var error = "";
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            ok = doc.RootElement.TryGetProperty("ok", out var o) && o.ValueKind == JsonValueKind.True;
+            if (doc.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String)
+            {
+                error = e.GetString() ?? "";
+            }
+        }
+        catch
+        {
+            // réponse inattendue
+        }
+        if (!ok && string.IsNullOrEmpty(error)) error = "Sélection du modèle impossible";
+        return RemoteServer.Json(200, new { ok, error, state = await SnapshotAsync() });
+    }
+
+    private const long MaxRemoteUploadBytes = 20L * 1024 * 1024;
+    private const int MaxRemoteAttachments = 12;
+
+    private async Task<RemoteHttpResponse> HandleRemoteAttachAsync(RemoteHttpRequest request)
+    {
+        var rawName = request.Query.TryGetValue("name", out var n) ? n : "";
+        var safeName = SanitizeUploadName(rawName);
+        var bytes = request.BodyBytes;
+        if (bytes == null || bytes.Length == 0)
+        {
+            return RemoteServer.Json(400, new { ok = false, error = "Fichier vide" });
+        }
+        if (bytes.Length > MaxRemoteUploadBytes)
+        {
+            return RemoteServer.Json(400, new { ok = false, error = "Fichier trop volumineux (20 Mo maximum)" });
+        }
+        if (_client == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté", state = await SnapshotAsync() });
+        }
+
+        var pre = await SnapshotAsync();
+        if (pre.TryGetProperty("attachments", out var attEl) && attEl.ValueKind == JsonValueKind.Array &&
+            attEl.GetArrayLength() >= MaxRemoteAttachments)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "Trop de pièces jointes (" + MaxRemoteAttachments + " maximum)", state = pre });
+        }
+
+        string? folder = null;
+        try
+        {
+            var root = Path.Combine(AppPaths.DataDir, "remote-uploads");
+            Directory.CreateDirectory(root);
+            PruneRemoteUploads(root);
+            folder = Path.Combine(root, Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, safeName);
+            await File.WriteAllBytesAsync(path, bytes);
+
+            var error = await AttachRemoteFileAsync(path);
+            if (!string.IsNullOrEmpty(error))
+            {
+                TryDeleteDirectory(folder);
+                return RemoteServer.Json(200, new { ok = false, error, state = await SnapshotAsync() });
+            }
+            return RemoteServer.Json(200, new { ok = true, state = await SnapshotAsync() });
+        }
+        catch (Exception ex)
+        {
+            if (folder != null) TryDeleteDirectory(folder);
+            return RemoteServer.Json(200, new { ok = false, error = "Import impossible : " + ex.Message, state = await SnapshotAsync() });
+        }
+    }
+
+    private async Task<string> AttachRemoteFileAsync(string filePath)
+    {
+        await _remoteLock.WaitAsync();
+        try
+        {
+            var client = _client;
+            if (client == null) return "OpenCode n'est pas connecté";
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var beforeRaw = await client.EvaluateAsync(
+                "document.querySelectorAll('[data-component=\"composer-attachments\"] [data-component=\"attachment-card\"]').length", cts.Token);
+            if (!int.TryParse(beforeRaw, out var before)) before = 0;
+
+            var probe = await client.SendAsync("Runtime.evaluate", new
+            {
+                expression = RemoteControl.AttachInputProbeScript,
+                returnByValue = false,
+                userGesture = true,
+            }, cts.Token);
+            string? objectId = null;
+            if (probe.TryGetProperty("result", out var probeResult) &&
+                probeResult.TryGetProperty("objectId", out var oid) &&
+                oid.ValueKind == JsonValueKind.String)
+            {
+                objectId = oid.GetString();
+            }
+            if (string.IsNullOrEmpty(objectId)) return "Champ de pièce jointe introuvable";
+
+            await client.SendAsync("DOM.setFileInputFiles", new { objectId, files = new[] { filePath } }, cts.Token);
+            var waited = await client.EvaluateAsync(RemoteControl.AttachWaitScript(before), cts.Token);
+            if (waited == "ok") return "";
+            return "Pièce jointe non ajoutée";
+        }
+        catch (Exception ex)
+        {
+            return "Import impossible : " + ex.Message;
+        }
+        finally
+        {
+            _remoteLock.Release();
+        }
+    }
+
+    private async Task<RemoteHttpResponse> HandleRemoteDetachAsync(RemoteHttpRequest request)
+    {
+        var body = ParseBody(request.Body);
+        var index = GetInt(body, "index", -1);
+        if (index < 0 || index > 100)
+        {
+            return RemoteServer.Json(400, new { ok = false, error = "Pièce jointe manquante" });
+        }
+        var raw = await EvalRemoteAsync(RemoteControl.DetachScript(index), 8);
+        var state = await SnapshotAsync();
+        if (raw == null)
+        {
+            return RemoteServer.Json(200, new { ok = false, error = "OpenCode n'est pas connecté", state });
+        }
+        if (raw == "ok") return RemoteServer.Json(200, new { ok = true, state });
+        if (raw == "none") return RemoteServer.Json(200, new { ok = false, error = "Pièce jointe introuvable", state });
+        if (raw == "no-button") return RemoteServer.Json(200, new { ok = false, error = "Bouton de suppression introuvable", state });
+        return RemoteServer.Json(200, new { ok = false, error = "Impossible de retirer la pièce jointe", state });
+    }
+
+    private static string SanitizeUploadName(string? raw)
+    {
+        var name = (raw ?? "").Replace('\\', '/');
+        var slash = name.LastIndexOf('/');
+        if (slash >= 0) name = name[(slash + 1)..];
+        name = name.Trim().TrimEnd('.');
+        if (name.Length == 0) name = "fichier";
+        var invalid = Path.GetInvalidFileNameChars();
+        var sb = new StringBuilder();
+        foreach (var ch in name)
+        {
+            if (Array.IndexOf(invalid, ch) >= 0 || char.IsControl(ch)) sb.Append('_');
+            else sb.Append(ch);
+        }
+        name = sb.ToString().Trim();
+        if (name.Length == 0) name = "fichier";
+        if (name.Length > 120)
+        {
+            var ext = Path.GetExtension(name);
+            if (ext.Length > 20) ext = "";
+            name = name[..(120 - ext.Length)] + ext;
+        }
+        string[] reserved =
+        {
+            "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        };
+        var stem = name.Split('.')[0].ToUpperInvariant();
+        if (Array.IndexOf(reserved, stem) >= 0) name = "_" + name;
+        return name;
+    }
+
+    private static void PruneRemoteUploads(string root)
+    {
+        try
+        {
+            var cutoff = DateTime.UtcNow.AddHours(-48);
+            foreach (var dir in Directory.GetDirectories(root))
+            {
+                try
+                {
+                    if (Directory.GetCreationTimeUtc(dir) < cutoff && Directory.GetLastWriteTimeUtc(dir) < cutoff)
+                    {
+                        Directory.Delete(dir, true);
+                    }
+                }
+                catch
+                {
+                    // dossier encore utilisé : on réessaiera plus tard
+                }
+            }
+        }
+        catch
+        {
+            // nettoyage facultatif
+        }
+    }
+
+    private static void TryDeleteDirectory(string dir)
+    {
+        try { Directory.Delete(dir, true); } catch { /* ignore */ }
     }
 
     private async Task<RemoteHttpResponse> HandleRemoteSendAsync(RemoteHttpRequest request)
@@ -595,6 +843,13 @@ public partial class MainWindow
             JsonValueKind.False => false,
             _ => fallback,
         };
+    }
+
+    private static int GetInt(JsonElement? element, string name, int fallback)
+    {
+        if (element is not { } el || el.ValueKind != JsonValueKind.Object) return fallback;
+        if (!el.TryGetProperty(name, out var prop) || prop.ValueKind != JsonValueKind.Number) return fallback;
+        return prop.TryGetInt32(out var n) ? n : fallback;
     }
 
     private static int[] GetIntArray(JsonElement? element, string name)

@@ -106,6 +106,35 @@
             </Setter>
         </Style>
 
+        <Style x:Key="SettingsTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource ChromeMuted}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,5,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#14161e" CornerRadius="8"
+                                BorderBrush="#232735" BorderThickness="1" Padding="8,6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3a4055" />
+                                <Setter Property="Foreground" Value="{StaticResource ChromeText}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ChromeAccent}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ChromeAccent}" />
+                                <Setter Property="Foreground" Value="#0b0d12" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="WinButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource ChromeMuted}" />
             <Setter Property="Background" Value="Transparent" />

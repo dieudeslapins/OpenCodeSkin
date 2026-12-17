@@ -78,6 +78,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WireSettingsTabs();
         _debugPort = OpenCodeApp.ResolveDebugPort(PreferredDebugPort);
 
         // Listes déroulantes en accordéon : ouvrir un volet referme les autres,
@@ -943,6 +944,32 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------ ui
+
+    private void WireSettingsTabs()
+    {
+        foreach (var child in SettingsTabs.Children)
+        {
+            if (child is RadioButton tab) tab.Checked += SettingsTab_Checked;
+        }
+        ApplySettingsTab("appearance");
+    }
+
+    private void SettingsTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string key }) ApplySettingsTab(key);
+    }
+
+    private void ApplySettingsTab(string key)
+    {
+        if (AppearanceTab == null) return;
+        CloseComboBoxes(this, null);
+        AppearanceTab.Visibility = key == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        WallpaperTab.Visibility = key == "wallpaper" ? Visibility.Visible : Visibility.Collapsed;
+        IconTab.Visibility = key == "icon" ? Visibility.Visible : Visibility.Collapsed;
+        PhoneTab.Visibility = key == "phone" ? Visibility.Visible : Visibility.Collapsed;
+        SystemTab.Visibility = key == "system" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsScroll.ScrollToTop();
+    }
 
     private void BuildPresets()
     {

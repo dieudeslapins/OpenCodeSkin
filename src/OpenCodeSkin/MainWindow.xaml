@@ -61,312 +61,352 @@
                     </Grid>
                 </Border>
 
-                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
-                    <StackPanel>
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-                        <Border x:Name="PatchBanner" Visibility="Collapsed" Background="#2a1d10"
-                                BorderBrush="#6b4a1f" BorderThickness="1" CornerRadius="9" Padding="12"
-                                Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Mode injection inactif" FontWeight="SemiBold" FontSize="12"
-                                           Foreground="#f0c27a" />
-                                <TextBlock x:Name="PatchBannerText" TextWrapping="Wrap" Margin="0,4,0,8"
-                                           FontSize="11" Foreground="#c9a56f"
-                                           Text="OpenCode doit être préparé pour accepter l'injection (sauvegarde automatique de app.asar)." />
-                                <Button x:Name="PatchBtn" Style="{StaticResource GhostButton}"
-                                        Content="Activer le mode injection" HorizontalAlignment="Left"
-                                        Click="PatchBtn_Click" />
-                            </StackPanel>
-                        </Border>
-
-                        <TextBlock Text="PRÉRÉGLAGES" Style="{StaticResource SectionTitle}" />
-                        <WrapPanel x:Name="PresetPanel" Margin="0,0,0,6" />
-
-                        <TextBlock Text="FOND D'ÉCRAN" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
-                        <CheckBox x:Name="WallpaperToggle" Style="{StaticResource DarkCheck}"
-                                  Content="Activer un fond d'écran" />
-                        <StackPanel x:Name="WallpaperOptions">
-                            <WrapPanel Margin="0,0,0,6">
-                                <Button x:Name="AddWallpaperBtn" Style="{StaticResource ChipButton}"
-                                        Content="Ajouter des images / vidéos…" Click="AddWallpaperBtn_Click" />
-                                <Button x:Name="RemoveWallpaperBtn" Style="{StaticResource ChipButton}"
-                                        Content="Retirer" Click="RemoveWallpaperBtn_Click" />
-                                <Button x:Name="ClearWallpaperBtn" Style="{StaticResource ChipButton}"
-                                        Content="Tout retirer" Click="ClearWallpaperBtn_Click" />
-                            </WrapPanel>
-                            <Border Background="#0c0d13" BorderBrush="#1c202b" BorderThickness="1"
-                                    CornerRadius="9" Padding="6" Margin="0,0,0,6">
-                                <ScrollViewer x:Name="WallpaperScroll"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled"
-                                              MaxHeight="248" PanningMode="VerticalOnly">
-                                    <WrapPanel x:Name="WallpaperStrip" />
-                                </ScrollViewer>
-                            </Border>
-                            <TextBlock x:Name="WallpaperHint" Text="Aucun fond sélectionné."
-                                       FontSize="10.5" Foreground="#7d8298" TextWrapping="Wrap"
-                                       Margin="0,0,0,8" />
-
-                            <CheckBox x:Name="SlideshowToggle" Style="{StaticResource DarkCheck}"
-                                      Content="Diaporama automatique" />
-                            <CheckBox x:Name="WallpaperShuffleToggle" Style="{StaticResource DarkCheck}"
-                                      Content="Ordre aléatoire" />
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Durée de chaque fond" FontSize="11.5" Foreground="#a7adc2" />
-                                <TextBlock x:Name="WallpaperIntervalValue" Grid.Column="1" FontSize="11.5"
-                                           Foreground="#7d8298" />
-                                <Slider x:Name="WallpaperIntervalSlider" Grid.Row="1" Grid.ColumnSpan="2"
-                                        Minimum="5" Maximum="600" TickFrequency="5" IsSnapToTickEnabled="True"
-                                        Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                            </Grid>
-
-                            <TextBlock Text="Transition entre les fonds" FontSize="11.5"
-                                       Foreground="#a7adc2" Margin="0,0,0,4" />
-                            <ComboBox x:Name="WallpaperTransitionCombo" Style="{StaticResource DarkCombo}"
-                                      Margin="0,0,0,8" />
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Durée de la transition" FontSize="11.5" Foreground="#a7adc2" />
-                                <TextBlock x:Name="WallpaperTransitionValue" Grid.Column="1" FontSize="11.5"
-                                           Foreground="#7d8298" />
-                                <Slider x:Name="WallpaperTransitionSlider" Grid.Row="1" Grid.ColumnSpan="2"
-                                        Minimum="200" Maximum="4000" TickFrequency="100" IsSnapToTickEnabled="True"
-                                        Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                            </Grid>
-
-                            <CheckBox x:Name="WallpaperKenBurnsToggle" Style="{StaticResource DarkCheck}"
-                                      Content="Zoom lent (Ken Burns)" Margin="0,0,0,8" />
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Voile de lisibilité" FontSize="11.5" Foreground="#a7adc2" />
-                                <TextBlock x:Name="WallpaperDimValue" Grid.Column="1" FontSize="11.5"
-                                           Foreground="#7d8298" />
-                                <Slider x:Name="WallpaperDimSlider" Grid.Row="1" Grid.ColumnSpan="2"
-                                        Minimum="0" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
-                                        Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                            </Grid>
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Opacité des panneaux" FontSize="11.5" Foreground="#a7adc2" />
-                                <TextBlock x:Name="WallpaperPanelValue" Grid.Column="1" FontSize="11.5"
-                                           Foreground="#7d8298" />
-                                <Slider x:Name="WallpaperPanelSlider" Grid.Row="1" Grid.ColumnSpan="2"
-                                        Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                                        Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                            </Grid>
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Flou du fond" FontSize="11.5" Foreground="#a7adc2" />
-                                <TextBlock x:Name="WallpaperBlurValue" Grid.Column="1" FontSize="11.5"
-                                           Foreground="#7d8298" />
-                                <Slider x:Name="WallpaperBlurSlider" Grid.Row="1" Grid.ColumnSpan="2"
-                                        Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"
-                                        Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                            </Grid>
+                    <Border x:Name="PatchBanner" Grid.Row="0" Visibility="Collapsed" Background="#2a1d10"
+                            BorderBrush="#6b4a1f" BorderThickness="1" CornerRadius="9" Padding="12"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Mode injection inactif" FontWeight="SemiBold" FontSize="12"
+                                       Foreground="#f0c27a" />
+                            <TextBlock x:Name="PatchBannerText" TextWrapping="Wrap" Margin="0,4,0,8"
+                                       FontSize="11" Foreground="#c9a56f"
+                                       Text="OpenCode doit être préparé pour accepter l'injection (sauvegarde automatique de app.asar)." />
+                            <Button x:Name="PatchBtn" Style="{StaticResource GhostButton}"
+                                    Content="Activer le mode injection" HorizontalAlignment="Left"
+                                    Click="PatchBtn_Click" />
                         </StackPanel>
+                    </Border>
 
-                        <TextBlock Text="PERSONNAGE DE LA BARRE DE SAISIE" Style="{StaticResource SectionTitle}"
-                                   Margin="0,10,0,8" />
-                        <CheckBox x:Name="ChanToggle" Style="{StaticResource DarkCheck}"
-                                  Content="Afficher un personnage quand j'écris" />
-                        <StackPanel x:Name="ChanOptions">
-                            <TextBlock Text="Personnage" FontSize="11.5" Foreground="#a7adc2"
-                                       Margin="0,6,0,4" />
-                            <ComboBox x:Name="ChanCharacterCombo" Style="{StaticResource DarkCombo}"
-                                      Margin="0,0,0,6" />
-                            <TextBlock x:Name="ChanHint" FontSize="10.5" Foreground="#7d8298"
-                                       TextWrapping="Wrap" Margin="0,0,0,8" />
-                        </StackPanel>
+                    <WrapPanel x:Name="SettingsTabs" Grid.Row="1" Margin="0,0,0,8">
+                        <RadioButton x:Name="TabAppearance" Style="{StaticResource SettingsTab}" Content="Apparence"
+                                     Tag="appearance" GroupName="SettingsTab" IsChecked="True" />
+                        <RadioButton x:Name="TabWallpaper" Style="{StaticResource SettingsTab}" Content="Fond d'écran"
+                                     Tag="wallpaper" GroupName="SettingsTab" />
+                        <RadioButton x:Name="TabIcon" Style="{StaticResource SettingsTab}" Content="Icône"
+                                     Tag="icon" GroupName="SettingsTab" />
+                        <RadioButton x:Name="TabPhone" Style="{StaticResource SettingsTab}" Content="Téléphone"
+                                     Tag="phone" GroupName="SettingsTab" />
+                        <RadioButton x:Name="TabSystem" Style="{StaticResource SettingsTab}" Content="Système"
+                                     Tag="system" GroupName="SettingsTab" />
+                    </WrapPanel>
 
-                        <TextBlock Text="COULEURS" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
-                        <StackPanel x:Name="ColorsPanel" />
+                    <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <Grid>
+                            <!-- ===== onglet Apparence ===== -->
+                            <StackPanel x:Name="AppearanceTab">
+                                <TextBlock Text="PRÉRÉGLAGES" Style="{StaticResource SectionTitle}" />
+                                <WrapPanel x:Name="PresetPanel" Margin="0,0,0,6" />
 
-                        <TextBlock Text="TYPOGRAPHIE" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
+                                <TextBlock Text="COULEURS" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
+                                <StackPanel x:Name="ColorsPanel" />
 
-                        <TextBlock Text="Police d'interface" FontSize="11.5" Foreground="#a7adc2" Margin="0,0,0,4" />
-                        <ComboBox x:Name="SansCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,10" />
+                                <TextBlock Text="TYPOGRAPHIE" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
 
-                        <TextBlock Text="Police du code" FontSize="11.5" Foreground="#a7adc2" Margin="0,0,0,4" />
-                        <ComboBox x:Name="MonoCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,12" />
+                                <TextBlock Text="Police d'interface" FontSize="11.5" Foreground="#a7adc2" Margin="0,0,0,4" />
+                                <ComboBox x:Name="SansCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,10" />
 
-                        <Grid Margin="0,0,0,10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Taille du texte" FontSize="11.5" Foreground="#a7adc2" />
-                            <TextBlock x:Name="FontSizeValue" Grid.Column="1" FontSize="11.5"
-                                       Foreground="#7d8298" />
-                            <Slider x:Name="FontSizeSlider" Grid.Row="1" Grid.ColumnSpan="2" Minimum="11"
-                                    Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
-                                    Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                        </Grid>
+                                <TextBlock Text="Police du code" FontSize="11.5" Foreground="#a7adc2" Margin="0,0,0,4" />
+                                <ComboBox x:Name="MonoCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,12" />
 
-                        <Grid Margin="0,0,0,4">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Arrondis des coins" FontSize="11.5" Foreground="#a7adc2" />
-                            <TextBlock x:Name="RadiusValue" Grid.Column="1" FontSize="11.5"
-                                       Foreground="#7d8298" />
-                            <Slider x:Name="RadiusSlider" Grid.Row="1" Grid.ColumnSpan="2" Minimum="0"
-                                    Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True"
-                                    Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
-                        </Grid>
-
-                        <TextBlock Text="COULEURS DU CODE" Style="{StaticResource SectionTitle}" Margin="0,14,0,8" />
-                        <ComboBox x:Name="SyntaxCombo" Style="{StaticResource DarkCombo}" />
-
-                        <TextBlock Text="CSS PERSONNALISÉ (AVANCÉ)" Style="{StaticResource SectionTitle}"
-                                   Margin="0,16,0,8" />
-                        <TextBox x:Name="ExtraCssBox" Style="{StaticResource DarkTextBox}" Height="64"
-                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                 FontSize="11" />
-
-                        <TextBlock Text="ICÔNE D'OPENCODE" Style="{StaticResource SectionTitle}"
-                                   Margin="0,16,0,8" />
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="56" Height="56" CornerRadius="12" Background="#0c0d13"
-                                    BorderBrush="#1e222e" BorderThickness="1" Margin="0,0,12,0" Padding="8">
-                                <Image x:Name="OpenCodeIconPreview" Stretch="Uniform"
-                                       RenderOptions.BitmapScalingMode="HighQuality" />
-                            </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock x:Name="OpenCodeIconNameText" Text="Icône d'origine" FontSize="12"
-                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                <TextBlock x:Name="OpenCodeIconHint" FontSize="10.5" Foreground="#7d8298"
-                                           TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Text="Choisis une icône (ICO, PNG, JPG, BMP ou GIF) pour remplacer celle d'OpenCode Desktop sur les raccourcis et les fenêtres ouvertes." />
-                            </StackPanel>
-                        </Grid>
-                        <WrapPanel Margin="0,0,0,6">
-                            <Button x:Name="OpenCodeIconChooseBtn" Style="{StaticResource ChipButton}"
-                                    Content="Choisir une icône…" Margin="0,0,6,4" />
-                            <Button x:Name="OpenCodeIconResetBtn" Style="{StaticResource ChipButton}"
-                                    Content="Rétablir l'icône d'origine" Margin="0,0,0,4" />
-                        </WrapPanel>
-
-                        <TextBlock Text="TÉLÉCOMMANDE TÉLÉPHONE (RÉSEAU LOCAL)" Style="{StaticResource SectionTitle}"
-                                   Margin="0,16,0,8" />
-                        <CheckBox x:Name="RemoteToggle" Style="{StaticResource DarkCheck}"
-                                  Content="Activer le contrôle depuis le téléphone" />
-                        <StackPanel x:Name="RemoteOptions">
-                            <TextBlock x:Name="RemoteStatusText" Text="Arrêtée" FontSize="11"
-                                       Foreground="#8b90a6" Margin="0,4,0,6" />
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Width="132" Height="132" CornerRadius="10" Background="#ffffff"
-                                        Padding="4" Margin="0,0,10,0" VerticalAlignment="Top">
-                                    <Image x:Name="RemoteQrImage" Stretch="Uniform"
-                                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Adresse à ouvrir sur le téléphone" FontSize="10.5"
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Taille du texte" FontSize="11.5" Foreground="#a7adc2" />
+                                    <TextBlock x:Name="FontSizeValue" Grid.Column="1" FontSize="11.5"
                                                Foreground="#7d8298" />
-                                    <TextBox x:Name="RemoteUrlBox" Style="{StaticResource DarkTextBox}"
-                                             IsReadOnly="True" FontSize="11" Padding="6,4" Margin="0,3,0,8"
-                                             Text="—" />
-                                    <TextBlock Text="Code PIN" FontSize="10.5" Foreground="#7d8298" />
-                                    <TextBlock x:Name="RemotePinText" FontSize="20" FontWeight="SemiBold"
-                                               Foreground="#7aa2f7" FontFamily="Cascadia Mono, Consolas"
-                                               Margin="0,1,0,8" Text="— — — — — —" />
-                                    <WrapPanel>
-                                        <Button x:Name="RemoteCopyBtn" Style="{StaticResource ChipButton}"
-                                                Content="Copier l'adresse" Margin="0,0,6,4" />
-                                        <Button x:Name="RemoteNewPinBtn" Style="{StaticResource ChipButton}"
-                                                Content="Nouveau PIN" Margin="0,0,0,4" />
-                                    </WrapPanel>
+                                    <Slider x:Name="FontSizeSlider" Grid.Row="1" Grid.ColumnSpan="2" Minimum="11"
+                                            Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Arrondis des coins" FontSize="11.5" Foreground="#a7adc2" />
+                                    <TextBlock x:Name="RadiusValue" Grid.Column="1" FontSize="11.5"
+                                               Foreground="#7d8298" />
+                                    <Slider x:Name="RadiusSlider" Grid.Row="1" Grid.ColumnSpan="2" Minimum="0"
+                                            Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                </Grid>
+
+                                <TextBlock Text="COULEURS DU CODE" Style="{StaticResource SectionTitle}" Margin="0,14,0,8" />
+                                <ComboBox x:Name="SyntaxCombo" Style="{StaticResource DarkCombo}" />
+
+                                <TextBlock Text="CSS PERSONNALISÉ (AVANCÉ)" Style="{StaticResource SectionTitle}"
+                                           Margin="0,16,0,8" />
+                                <TextBox x:Name="ExtraCssBox" Style="{StaticResource DarkTextBox}" Height="64"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         FontSize="11" />
+
+                                <TextBlock Text="PERSONNAGE DE LA BARRE DE SAISIE" Style="{StaticResource SectionTitle}"
+                                           Margin="0,16,0,8" />
+                                <CheckBox x:Name="ChanToggle" Style="{StaticResource DarkCheck}"
+                                          Content="Afficher un personnage quand j'écris" />
+                                <StackPanel x:Name="ChanOptions">
+                                    <TextBlock Text="Personnage" FontSize="11.5" Foreground="#a7adc2"
+                                               Margin="0,6,0,4" />
+                                    <ComboBox x:Name="ChanCharacterCombo" Style="{StaticResource DarkCombo}"
+                                              Margin="0,0,0,6" />
+                                    <TextBlock x:Name="ChanHint" FontSize="10.5" Foreground="#7d8298"
+                                               TextWrapping="Wrap" Margin="0,0,0,8" />
                                 </StackPanel>
-                            </Grid>
-                            <TextBlock x:Name="RemoteWarnText" FontSize="10.5" Foreground="#7d8298"
-                                       TextWrapping="Wrap"
-                                       Text="Réseau local uniquement, sans tunnel : le téléphone doit être sur le même Wi-Fi ou réseau que le PC. Un code PIN à 6 chiffres protège l'accès." />
+                            </StackPanel>
+
+                            <!-- ===== onglet Fond d'écran ===== -->
+                            <StackPanel x:Name="WallpaperTab" Visibility="Collapsed">
+                                <TextBlock Text="FOND D'ÉCRAN" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <CheckBox x:Name="WallpaperToggle" Style="{StaticResource DarkCheck}"
+                                          Content="Activer un fond d'écran" />
+                                <StackPanel x:Name="WallpaperOptions">
+                                    <WrapPanel Margin="0,0,0,6">
+                                        <Button x:Name="AddWallpaperBtn" Style="{StaticResource ChipButton}"
+                                                Content="Ajouter des images / vidéos…" Click="AddWallpaperBtn_Click" />
+                                        <Button x:Name="RemoveWallpaperBtn" Style="{StaticResource ChipButton}"
+                                                Content="Retirer" Click="RemoveWallpaperBtn_Click" />
+                                        <Button x:Name="ClearWallpaperBtn" Style="{StaticResource ChipButton}"
+                                                Content="Tout retirer" Click="ClearWallpaperBtn_Click" />
+                                    </WrapPanel>
+                                    <Border Background="#0c0d13" BorderBrush="#1c202b" BorderThickness="1"
+                                            CornerRadius="9" Padding="6" Margin="0,0,0,6">
+                                        <ScrollViewer x:Name="WallpaperScroll"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      MaxHeight="248" PanningMode="VerticalOnly">
+                                            <WrapPanel x:Name="WallpaperStrip" />
+                                        </ScrollViewer>
+                                    </Border>
+                                    <TextBlock x:Name="WallpaperHint" Text="Aucun fond sélectionné."
+                                               FontSize="10.5" Foreground="#7d8298" TextWrapping="Wrap"
+                                               Margin="0,0,0,8" />
+
+                                    <CheckBox x:Name="SlideshowToggle" Style="{StaticResource DarkCheck}"
+                                              Content="Diaporama automatique" />
+                                    <CheckBox x:Name="WallpaperShuffleToggle" Style="{StaticResource DarkCheck}"
+                                              Content="Ordre aléatoire" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Durée de chaque fond" FontSize="11.5" Foreground="#a7adc2" />
+                                        <TextBlock x:Name="WallpaperIntervalValue" Grid.Column="1" FontSize="11.5"
+                                                   Foreground="#7d8298" />
+                                        <Slider x:Name="WallpaperIntervalSlider" Grid.Row="1" Grid.ColumnSpan="2"
+                                                Minimum="5" Maximum="600" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                    </Grid>
+
+                                    <TextBlock Text="Transition entre les fonds" FontSize="11.5"
+                                               Foreground="#a7adc2" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="WallpaperTransitionCombo" Style="{StaticResource DarkCombo}"
+                                              Margin="0,0,0,8" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Durée de la transition" FontSize="11.5" Foreground="#a7adc2" />
+                                        <TextBlock x:Name="WallpaperTransitionValue" Grid.Column="1" FontSize="11.5"
+                                                   Foreground="#7d8298" />
+                                        <Slider x:Name="WallpaperTransitionSlider" Grid.Row="1" Grid.ColumnSpan="2"
+                                                Minimum="200" Maximum="4000" TickFrequency="100" IsSnapToTickEnabled="True"
+                                                Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                    </Grid>
+
+                                    <CheckBox x:Name="WallpaperKenBurnsToggle" Style="{StaticResource DarkCheck}"
+                                              Content="Zoom lent (Ken Burns)" Margin="0,0,0,8" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Voile de lisibilité" FontSize="11.5" Foreground="#a7adc2" />
+                                        <TextBlock x:Name="WallpaperDimValue" Grid.Column="1" FontSize="11.5"
+                                                   Foreground="#7d8298" />
+                                        <Slider x:Name="WallpaperDimSlider" Grid.Row="1" Grid.ColumnSpan="2"
+                                                Minimum="0" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Opacité des panneaux" FontSize="11.5" Foreground="#a7adc2" />
+                                        <TextBlock x:Name="WallpaperPanelValue" Grid.Column="1" FontSize="11.5"
+                                                   Foreground="#7d8298" />
+                                        <Slider x:Name="WallpaperPanelSlider" Grid.Row="1" Grid.ColumnSpan="2"
+                                                Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Flou du fond" FontSize="11.5" Foreground="#a7adc2" />
+                                        <TextBlock x:Name="WallpaperBlurValue" Grid.Column="1" FontSize="11.5"
+                                                   Foreground="#7d8298" />
+                                        <Slider x:Name="WallpaperBlurSlider" Grid.Row="1" Grid.ColumnSpan="2"
+                                                Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                Style="{StaticResource DarkSlider}" Margin="0,6,0,0" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ===== onglet Icône ===== -->
+                            <StackPanel x:Name="IconTab" Visibility="Collapsed">
+                                <TextBlock Text="ICÔNE D'OPENCODE" Style="{StaticResource SectionTitle}"
+                                           Margin="0,0,0,8" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="56" Height="56" CornerRadius="12" Background="#0c0d13"
+                                            BorderBrush="#1e222e" BorderThickness="1" Margin="0,0,12,0" Padding="8">
+                                        <Image x:Name="OpenCodeIconPreview" Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="OpenCodeIconNameText" Text="Icône d'origine" FontSize="12"
+                                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="OpenCodeIconHint" FontSize="10.5" Foreground="#7d8298"
+                                                   TextWrapping="Wrap" Margin="0,2,0,0"
+                                                   Text="Choisis une icône (ICO, PNG, JPG, BMP ou GIF) pour remplacer celle d'OpenCode Desktop sur les raccourcis et les fenêtres ouvertes." />
+                                    </StackPanel>
+                                </Grid>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button x:Name="OpenCodeIconChooseBtn" Style="{StaticResource ChipButton}"
+                                            Content="Choisir une icône…" Margin="0,0,6,4" />
+                                    <Button x:Name="OpenCodeIconResetBtn" Style="{StaticResource ChipButton}"
+                                            Content="Rétablir l'icône d'origine" Margin="0,0,0,4" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- ===== onglet Téléphone ===== -->
+                            <StackPanel x:Name="PhoneTab" Visibility="Collapsed">
+                                <TextBlock Text="TÉLÉCOMMANDE TÉLÉPHONE (RÉSEAU LOCAL)"
+                                           Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <CheckBox x:Name="RemoteToggle" Style="{StaticResource DarkCheck}"
+                                          Content="Activer le contrôle depuis le téléphone" />
+                                <StackPanel x:Name="RemoteOptions">
+                                    <TextBlock x:Name="RemoteStatusText" Text="Arrêtée" FontSize="11"
+                                               Foreground="#8b90a6" Margin="0,4,0,6" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="132" Height="132" CornerRadius="10" Background="#ffffff"
+                                                Padding="4" Margin="0,0,10,0" VerticalAlignment="Top">
+                                            <Image x:Name="RemoteQrImage" Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Adresse à ouvrir sur le téléphone" FontSize="10.5"
+                                                       Foreground="#7d8298" />
+                                            <TextBox x:Name="RemoteUrlBox" Style="{StaticResource DarkTextBox}"
+                                                     IsReadOnly="True" FontSize="11" Padding="6,4" Margin="0,3,0,8"
+                                                     Text="—" />
+                                            <TextBlock Text="Code PIN" FontSize="10.5" Foreground="#7d8298" />
+                                            <TextBlock x:Name="RemotePinText" FontSize="20" FontWeight="SemiBold"
+                                                       Foreground="#7aa2f7" FontFamily="Cascadia Mono, Consolas"
+                                                       Margin="0,1,0,8" Text="— — — — — —" />
+                                            <WrapPanel>
+                                                <Button x:Name="RemoteCopyBtn" Style="{StaticResource ChipButton}"
+                                                        Content="Copier l'adresse" Margin="0,0,6,4" />
+                                                <Button x:Name="RemoteNewPinBtn" Style="{StaticResource ChipButton}"
+                                                        Content="Nouveau PIN" Margin="0,0,0,4" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="RemoteWarnText" FontSize="10.5" Foreground="#7d8298"
+                                               TextWrapping="Wrap"
+                                               Text="Réseau local uniquement, sans tunnel : le téléphone doit être sur le même Wi-Fi ou réseau que le PC. Un code PIN à 6 chiffres protège l'accès." />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ===== onglet Système ===== -->
+                            <StackPanel x:Name="SystemTab" Visibility="Collapsed">
+                                <TextBlock Text="INJECTION &amp; RACCOURCIS" Style="{StaticResource SectionTitle}"
+                                           Margin="0,0,0,8" />
+                                <CheckBox x:Name="AutoEnableToggle" Style="{StaticResource DarkCheck}"
+                                          Content="Préparer OpenCode automatiquement (si fermé)" />
+                                <CheckBox x:Name="AutoStartToggle" Style="{StaticResource DarkCheck}"
+                                          Content="Lancer avec Windows (injection permanente)" />
+                                <Button x:Name="CreateShortcutBtn" Style="{StaticResource GhostButton}"
+                                        Content="Créer le raccourci invisible (paramétrage)" FontSize="10.5"
+                                        Padding="9,4" HorizontalAlignment="Left" Margin="0,0,0,6"
+                                        Click="CreateShortcutBtn_Click" />
+                                <TextBlock Text="Icône transparente · raccourci clavier global : Ctrl+Alt+O"
+                                           FontSize="10" Foreground="#6d7288" Margin="0,0,0,10" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="3" BorderBrush="#1c202b" BorderThickness="0,1,0,0"
+                            Margin="0,8,0,0" Padding="0,10,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="ApplyBtn" Style="{StaticResource PrimaryButton}"
+                                        Content="Appliquer à OpenCode" Click="ApplyBtn_Click" />
+                                <Button x:Name="ResetBtn" Style="{StaticResource GhostButton}" Content="Réinitialiser"
+                                        Margin="8,0,0,0" Click="ResetBtn_Click" />
+                            </StackPanel>
+                            <Button x:Name="UnpatchBtn" Style="{StaticResource GhostButton}"
+                                    Content="Désactiver le mode injection" FontSize="10.5" Padding="9,4"
+                                    HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed"
+                                    Click="UnpatchBtn_Click" />
                         </StackPanel>
-
-                        <TextBlock Text="INJECTION &amp; RACCOURCIS" Style="{StaticResource SectionTitle}"
-                                   Margin="0,16,0,8" />
-                        <CheckBox x:Name="AutoEnableToggle" Style="{StaticResource DarkCheck}"
-                                  Content="Préparer OpenCode automatiquement (si fermé)" />
-                        <CheckBox x:Name="AutoStartToggle" Style="{StaticResource DarkCheck}"
-                                  Content="Lancer avec Windows (injection permanente)" />
-                        <Button x:Name="CreateShortcutBtn" Style="{StaticResource GhostButton}"
-                                Content="Créer le raccourci invisible (paramétrage)" FontSize="10.5"
-                                Padding="9,4" HorizontalAlignment="Left" Margin="0,0,0,6"
-                                Click="CreateShortcutBtn_Click" />
-                        <TextBlock Text="Icône transparente · raccourci clavier global : Ctrl+Alt+O"
-                                   FontSize="10" Foreground="#6d7288" Margin="0,0,0,10" />
-
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,4">
-                            <Button x:Name="ApplyBtn" Style="{StaticResource PrimaryButton}"
-                                    Content="Appliquer à OpenCode" Click="ApplyBtn_Click" />
-                            <Button x:Name="ResetBtn" Style="{StaticResource GhostButton}" Content="Réinitialiser"
-                                    Margin="8,0,0,0" Click="ResetBtn_Click" />
-                        </StackPanel>
-
-                        <Button x:Name="UnpatchBtn" Style="{StaticResource GhostButton}"
-                                Content="Désactiver le mode injection" FontSize="10.5" Padding="9,4"
-                                HorizontalAlignment="Left" Margin="0,6,0,10" Visibility="Collapsed"
-                                Click="UnpatchBtn_Click" />
-                    </StackPanel>
-                </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
 
             <!-- ===== status bar ===== -->

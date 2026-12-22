@@ -171,13 +171,9 @@ public partial class MainWindow : Window
         {
             LoadConfig();
 
-            _app = OpenCodeApp.Detect();
-            var ownVersion = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
-            var portableTag = AppPaths.IsPortable ? " · portable" : "";
-            VersionText.Text = _app != null
-                ? "OpenCode " + (FileVersionInfo.GetVersionInfo(_app.ExePath).FileVersion ?? "?") +
-                  " · injecteur " + ownVersion + portableTag
-                : "Injecteur " + ownVersion + portableTag;
+            _app = OpenCodeApp.Detect(_config.OpenCodePath);
+            _debugPort = OpenCodeApp.ResolveDebugPort(PreferredDebugPort, _app?.DebugPortRoot);
+            UpdateVersionText();
 
             BuildPresets();
             BuildColorRows();
@@ -263,6 +259,103 @@ public partial class MainWindow : Window
         UpdateChanHint();
         RefreshRemoteUi();
         RefreshIconUi();
+        RefreshOpenCodePathUi();
+    }
+
+    private void UpdateVersionText()
+    {
+        var ownVersion = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
+        var skinPortableTag = AppPaths.IsPortable ? " · portable" : "";
+        if (_app == null)
+        {
+            VersionText.Text = "Injecteur " + ownVersion + skinPortableTag;
+            return;
+        }
+        var appVersion = FileVersionInfo.GetVersionInfo(_app.ExePath).FileVersion ?? "?";
+        VersionText.Text = "OpenCode " + appVersion + (_app.IsPortable ? " portable" : "") +
+                           " · injecteur " + ownVersion + skinPortableTag;
+    }
+
+    private async void OpenCodePathChooseBtn_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new WinForms.OpenFileDialog
+        {
+            Title = "Choisir OpenCode (exécutable ou lanceur portable)",
+            Filter = "OpenCode (OpenCode.exe, lanceur portable)|OpenCode.exe;*.exe|Tous les fichiers|*.*",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        if (_app != null && Directory.Exists(_app.RootDir)) dialog.InitialDirectory = _app.RootDir;
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK) return;
+        await SelectOpenCodeAsync(dialog.FileName, manual: true);
+    }
+
+    private async void OpenCodePathAutoBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await SelectOpenCodeAsync("", manual: false);
+    }
+
+    private async Task SelectOpenCodeAsync(string path, bool manual)
+    {
+        var detected = manual ? OpenCodeApp.FromPath(path) : OpenCodeApp.Detect();
+        if (detected == null)
+        {
+            SetStatus(StatusKind.Warn, manual
+                ? "Aucune installation d'OpenCode reconnue à cet emplacement."
+                : "Aucune installation d'OpenCode détectée.");
+            return;
+        }
+
+        var changed = _app == null ||
+                      !string.Equals(_app.ExePath, detected.ExePath, StringComparison.OrdinalIgnoreCase);
+        _config.OpenCodePath = manual ? detected.RootDir : "";
+        _app = detected;
+        if (changed)
+        {
+            await DisposeClientAsync();
+            _injectionEnabled = false;
+            _debugPort = OpenCodeApp.ResolveDebugPort(PreferredDebugPort, _app.DebugPortRoot);
+            _lastAutoPatchAttempt = DateTime.MinValue;
+            _lastUpdateBlockAttempt = DateTime.MinValue;
+            _unattachedSince = null;
+            _cdpHintShown = false;
+        }
+
+        SaveConfig();
+        UpdateVersionText();
+        RefreshOpenCodePathUi();
+        RefreshPatchUi();
+        RefreshIconUi();
+        SetStatus(StatusKind.Ok, _app.IsPortable
+            ? "Version portable d'OpenCode sélectionnée"
+            : "Installation d'OpenCode sélectionnée");
+        if (OpenCodeApp.IsRunning(_app.ExePath)) await TryQuickAttachAsync();
+    }
+
+    private void RefreshOpenCodePathUi()
+    {
+        if (OpenCodePathText == null) return;
+        if (_app == null)
+        {
+            OpenCodePathText.Text = "Aucune installation d'OpenCode détectée.";
+            OpenCodePathHint.Text =
+                "Choisis le dossier ou le lanceur de la version portable (celui qui contient " +
+                "app\\OpenCode.exe), ou l'installation classique.";
+            return;
+        }
+
+        if (_app.IsPortable)
+        {
+            OpenCodePathText.Text = "Version portable : " + _app.RootDir;
+            OpenCodePathHint.Text = "Profil portable utilisé : " + _app.UserDataRoot +
+                                    " (sessions, réglages et port d'injection isolés).";
+        }
+        else
+        {
+            OpenCodePathText.Text = "Installation classique : " + _app.AppDir;
+            OpenCodePathHint.Text =
+                "Choisis le dossier ou le lanceur d'une version portable pour basculer dessus.";
+        }
     }
 
     private void PopulateChanCharacters()
@@ -513,12 +606,13 @@ public partial class MainWindow : Window
     {
         if (!_ready || _watchBusy || _busy || _forceExit || _app == null) return;
 
-        var running = OpenCodeApp.IsRunning();
+        var app = _app;
+        var running = app != null && OpenCodeApp.IsRunning(app.ExePath);
 
         // Une mise à jour d'OpenCode remplace app.asar : on le répare même si
         // l'application est ouverte (le patch prendra effet au redémarrage).
         if (running && !_injectionEnabled && _config.AutoEnableInjection &&
-            _app.GetPatchState() == PatchState.Untouched)
+            app!.GetPatchState() == PatchState.Untouched)
         {
             await AutoPatchAsync();
         }
@@ -539,11 +633,11 @@ public partial class MainWindow : Window
             // injection est déjà actif (réinstallation, mise à jour, réparation).
             await EnsureUpdateBlockAsync();
 
-            if (_config.AutoEnableInjection && _app.GetPatchState() == PatchState.Untouched)
+            if (_config.AutoEnableInjection && app!.GetPatchState() == PatchState.Untouched)
             {
                 await AutoPatchAsync();
             }
-            else if (_injectionEnabled && _app.GetPatchState() != PatchState.Patched)
+            else if (_injectionEnabled && app!.GetPatchState() != PatchState.Patched)
             {
                 RefreshPatchUi();
             }
@@ -621,7 +715,7 @@ public partial class MainWindow : Window
         var seen = new HashSet<int>();
         if (seen.Add(_debugPort)) yield return _debugPort;
 
-        var active = OpenCodeApp.ReadActiveDebugPort();
+        var active = OpenCodeApp.ReadActiveDebugPort(_app?.DebugPortRoot);
         if (active > 0 && seen.Add(active)) yield return active;
 
         var saved = OpenCodeApp.SavedDebugPort();
@@ -744,7 +838,7 @@ public partial class MainWindow : Window
                 CancellationToken.None,
                 closeIfRunning: false);
             RefreshPatchUi();
-            if (ok && OpenCodeApp.IsRunning())
+            if (ok && _app != null && OpenCodeApp.IsRunning(_app.ExePath))
             {
                 SetStatus(StatusKind.Ok, "Mode injection préparé — redémarre OpenCode pour l'appliquer");
             }
@@ -778,10 +872,10 @@ public partial class MainWindow : Window
         {
             // La suppression de l'installateur peut porter sur plusieurs
             // centaines de Mo : jamais sur le thread d'interface.
-            if (!OpenCodeApp.IsRunning()) await Task.Run(_app.CleanUpdaterCache);
+            if (!OpenCodeApp.IsRunning(_app.ExePath)) await Task.Run(_app.CleanUpdaterCache);
             return;
         }
-        if (OpenCodeApp.IsRunning()) return;
+        if (OpenCodeApp.IsRunning(_app.ExePath)) return;
 
         _autoPatchBusy = true;
         try
@@ -1647,7 +1741,7 @@ public partial class MainWindow : Window
     private async Task<bool> TryQuickAttachAsync()
     {
         if (_app == null) return false;
-        if (OpenCodeApp.IsRunning() == false)
+        if (OpenCodeApp.IsRunning(_app.ExePath) == false)
         {
             SetStatus(StatusKind.Idle, "OpenCode n'est pas lancé");
             return false;
@@ -1718,13 +1812,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (OpenCodeApp.IsRunning())
+        if (OpenCodeApp.IsRunning(_app.ExePath))
         {
             var answer = MessageBox.Show(this,
                 "OpenCode tourne déjà, mais sans le canal d'injection.\n\nLe fermer et le relancer avec l'injecteur ?",
                 "OpenCode Skin", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
-            OpenCodeApp.CloseRunning();
+            OpenCodeApp.CloseRunning(7000, _app.ExePath);
         }
 
         SetStatus(StatusKind.Work, "Lancement d'OpenCode…");

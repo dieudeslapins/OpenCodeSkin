@@ -24,6 +24,7 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - **Favoris** : une étoile sur chaque session (liste de l'accueil et en-tête de la conversation) et un onglet **★ Favoris** en haut de l'accueil qui regroupe les sessions favorites par projet. Les projets favoris sont épinglés en tête de la liste des projets. Les favoris sont conservés d'une session à l'autre.
 - **Icône d'OpenCode Desktop** : remplace l'icône d'OpenCode (raccourcis Windows, barre des tâches et fenêtres ouvertes) par une image ICO, PNG, JPG, BMP ou GIF convertie en icône multi-tailles ; l'icône d'origine se rétablit en un clic.
 - **Télécommande téléphone** : depuis un téléphone sur le **même réseau local**, ouvre une petite page web protégée par **code PIN à 6 chiffres** (adresse + QR code dans les réglages). Tu peux y lancer une demande sur **une ou plusieurs sessions**, suivre les réponses en direct (Markdown, blocs de code avec bouton Copier), filtrer les sessions, conserver brouillon et cibles, changer de session, **choisir le modèle d'IA**, **importer des fichiers ou documents** dans la session active, **répondre aux questions à choix multiples** ou les **refuser**, avec alertes vibration/son, titre dynamique et bandeau hors ligne.
+- **Version portable d'OpenCode** : détecte automatiquement le paquet portable (dossier `app\OpenCode.exe` + `profile\`) ou laisse choisir le lanceur/dossier dans l'onglet **Système** ; le profil isolé, le port d'injection et le lancement sont gérés comme pour l'installation classique.
 - **Mode portable** : en plaçant un fichier marqueur `portable` à côté de l'exécutable, la configuration et les GIF sont stockés dans un dossier `data` voisin de l'exe — rien n'est écrit dans `%APPDATA%`.
 - **Icône de notification** + raccourci clavier global **Ctrl+Alt+O** pour rouvrir le paramétrage.
 - **Icône dédiée** (fenêtre de code repeinte au rouleau) dans l'exécutable, la fenêtre de paramétrage et la zone de notification.
@@ -62,6 +63,16 @@ avec un aperçu en direct et une application à chaud, sans redémarrer l'applic
 - Pour quitter complètement : clic droit sur l'icône de notification → **Quitter**.
 
 > Le fond coloré d'OpenCode est automatiquement neutralisé quand un fond d'écran est actif, sinon il recouvrirait l'image ou la vidéo. Les panneaux deviennent translucides selon le réglage **« Opacité des panneaux »**.
+
+## Version portable d'OpenCode
+
+OpenCode Skin prend en charge les paquets portables d'OpenCode (par exemple `C:\Users\Eleve\Documents\OpenCode-Portable\OpenCode 2.2.7 Portable`, ou une copie sur clé USB).
+
+- **Détection automatique** : un dossier `OpenCode-Portable` placé dans `Documents` ou à côté de l'injecteur est reconnu, ainsi que le dossier indiqué par la variable `OPENCODE_DESKTOP_TEST_ROOT` du lanceur portable.
+- **Choix manuel** : onglet **Système** → **Installation d'OpenCode** → **Choisir une installation…**. Sélectionne le lanceur (`OpenCode 2.2.7 Portable.exe`), `app\OpenCode.exe`, le dossier du paquet portable ou son dossier parent : le skin retrouve tout seul `app\OpenCode.exe` et `profile\`. Le choix est conservé dans `skin.json` (`OpenCodePath`). **Détection automatique** revient à la recherche automatique.
+- **Profil isolé** : le skin lit le port d'injection dans `profile\session\DevToolsActivePort` et lance `app\OpenCode.exe` avec `OPENCODE_DESKTOP_TEST_ROOT=<paquet>\profile`, exactement comme le lanceur portable.
+- **Sans toucher à l'installation classique** : les processus sont distingués par leur chemin ; fermer ou relancer la version portable ne ferme pas l'installation classique, et inversement. Ferme quand même l'OpenCode classique avant de lancer la version portable : les deux partagent le même service de fond OpenCode et ne peuvent pas tourner en même temps.
+- Si le paquet portable intègre déjà son propre fond d'écran natif, choisis l'un des deux fonds (natif ou celui d'OpenCode Skin) pour éviter qu'ils se superposent.
 
 ## Fond d'écran, diaporama et transitions
 

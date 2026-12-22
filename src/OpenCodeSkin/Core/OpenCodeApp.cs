@@ -46,8 +46,41 @@ public sealed class OpenCodeApp
     public string AsarPath { get; init; } = "";
     public string BackupPath { get; init; } = "";
 
-    public static OpenCodeApp? Detect()
+    /// <summary>Racine du paquet portable (dossier contenant app\ et profile\), sinon AppDir.</summary>
+    public string RootDir { get; init; } = "";
+
+    /// <summary>Profil isolé de la version portable (dossier profile\), sinon vide.</summary>
+    public string UserDataRoot { get; init; } = "";
+
+    /// <summary>Vrai pour un paquet portable (app\OpenCode.exe + profile\).</summary>
+    public bool IsPortable { get; init; }
+
+    /// <summary>Dossier où chercher DevToolsActivePort (profil portable), sinon null.</summary>
+    public string? DebugPortRoot => IsPortable && UserDataRoot.Length > 0 ? UserDataRoot : null;
+
+    public static OpenCodeApp? Detect(string? customPath = null)
     {
+        // 1. Dossier choisi par l'utilisateur.
+        if (!string.IsNullOrWhiteSpace(customPath))
+        {
+            var custom = FromPath(customPath);
+            if (custom != null) return custom;
+        }
+
+        // 2. Dossier portable indiqué par le lanceur (OPENCODE_DESKTOP_TEST_ROOT).
+        var testRoot = Environment.GetEnvironmentVariable("OPENCODE_DESKTOP_TEST_ROOT");
+        if (!string.IsNullOrWhiteSpace(testRoot))
+        {
+            var root = Path.GetDirectoryName(
+                testRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (root != null)
+            {
+                var portable = FromPath(root);
+                if (portable != null) return portable;
+            }
+        }
+
+        // 3. Installation classique.
         var candidates = new List<string>();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         candidates.Add(Path.Combine(local, "Programs", "ai.opencode.desktop", "OpenCode.exe"));
@@ -68,22 +101,148 @@ public sealed class OpenCodeApp
 
         foreach (var exe in candidates.Distinct())
         {
-            if (!File.Exists(exe)) continue;
-            var dir = Path.GetDirectoryName(exe)!;
-            var asar = Path.Combine(dir, "resources", "app.asar");
-            if (!File.Exists(asar)) continue;
-            return new OpenCodeApp
+            var app = FromPath(exe);
+            if (app != null) return app;
+        }
+
+        // 4. Version portable : à côté de l'injecteur, puis dans Documents.
+        var baseDir = AppContext.BaseDirectory.TrimEnd(
+            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var portableCandidates = new List<string>
+        {
+            Path.Combine(baseDir, "OpenCode-Portable"),
+            Path.Combine(baseDir, "OpenCode Portable"),
+            Path.Combine(baseDir, "OpenCode 2.2.7 Portable"),
+        };
+
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (!string.IsNullOrWhiteSpace(documents))
+        {
+            portableCandidates.Add(Path.Combine(documents, "OpenCode-Portable"));
+        }
+
+        foreach (var path in portableCandidates.Distinct())
+        {
+            var app = FromPath(path);
+            if (app != null) return app;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Reconnaît un exécutable, un dossier d'installation ou la racine d'un
+    /// paquet portable (celle qui contient app\OpenCode.exe et profile\).
+    /// </summary>
+    public static OpenCodeApp? FromPath(string path)
+    {
+        try
+        {
+            path = (path ?? "").Trim().Trim('"');
+            if (path.Length == 0) return null;
+
+            if (File.Exists(path))
             {
-                ExePath = exe,
-                AppDir = dir,
-                AsarPath = asar,
-                BackupPath = asar + ".ocx-backup",
-            };
+                var name = Path.GetFileName(path);
+                if (name.Equals("OpenCode.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    return FromExe(path, null, null);
+                }
+                // Lanceur portable (OpenCode 2.2.7 Portable.exe) ou raccourci :
+                // on prend le dossier qui le contient.
+                var dir = Path.GetDirectoryName(path);
+                return dir == null ? null : FromPath(dir);
+            }
+
+            if (!Directory.Exists(path)) return null;
+
+            var direct = FromRoot(path);
+            if (direct != null) return direct;
+
+            var asAppDir = FromExe(Path.Combine(path, "OpenCode.exe"), null, null);
+            if (asAppDir != null) return asAppDir;
+
+            // L'utilisateur a pu choisir le dossier parent (OpenCode-Portable).
+            foreach (var sub in Directory.EnumerateDirectories(path))
+            {
+                var nested = FromRoot(sub);
+                if (nested != null) return nested;
+            }
+        }
+        catch
+        {
+            // chemin illisible ou dossier protégé
         }
         return null;
     }
 
-    public static bool IsRunning() => Process.GetProcessesByName("OpenCode").Length > 0;
+    private static OpenCodeApp? FromRoot(string root)
+    {
+        var exe = Path.Combine(root, "app", "OpenCode.exe");
+        if (!File.Exists(exe)) return null;
+        return FromExe(exe, root, Path.Combine(root, "profile"));
+    }
+
+    private static OpenCodeApp? FromExe(string exe, string? rootDir, string? userDataRoot)
+    {
+        var dir = Path.GetDirectoryName(exe);
+        if (dir == null) return null;
+        var asar = Path.Combine(dir, "resources", "app.asar");
+        if (!File.Exists(asar)) return null;
+
+        var portable = userDataRoot != null;
+        if (rootDir == null && Path.GetFileName(dir).Equals("app", StringComparison.OrdinalIgnoreCase))
+        {
+            // app\OpenCode.exe sans indication explicite : paquet portable si
+            // le dossier parent ressemble à un paquet portable.
+            var parent = Path.GetDirectoryName(dir);
+            if (parent != null)
+            {
+                var profile = Path.Combine(parent, "profile");
+                if (Directory.Exists(profile) ||
+                    File.Exists(Path.Combine(parent, "Lancer OpenCode Portable.cmd")) ||
+                    Directory.EnumerateFiles(parent, "*Portable*.exe").Any())
+                {
+                    rootDir = parent;
+                    userDataRoot = profile;
+                    portable = true;
+                }
+            }
+        }
+
+        return new OpenCodeApp
+        {
+            ExePath = exe,
+            AppDir = dir,
+            AsarPath = asar,
+            BackupPath = asar + ".ocx-backup",
+            RootDir = rootDir ?? dir,
+            UserDataRoot = userDataRoot ?? "",
+            IsPortable = portable,
+        };
+    }
+
+    public static bool IsRunning(string? exePath = null)
+    {
+        foreach (var process in Process.GetProcessesByName("OpenCode"))
+        {
+            if (exePath == null || MatchesExe(process, exePath)) return true;
+        }
+        return false;
+    }
+
+    private static bool MatchesExe(Process process, string exePath)
+    {
+        try
+        {
+            return string.Equals(process.MainModule?.FileName, exePath,
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Active/désactive le canal de debug pour les lancements normaux d'OpenCode.
@@ -127,16 +286,18 @@ public sealed class OpenCodeApp
     private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam,
         string lParam, uint flags, uint timeout, out IntPtr result);
 
-    public static void CloseRunning(int waitMs = 7000)
+    public static void CloseRunning(int waitMs = 7000, string? exePath = null)
     {
         foreach (var p in Process.GetProcessesByName("OpenCode"))
         {
+            if (exePath != null && !MatchesExe(p, exePath)) continue;
             try { p.CloseMainWindow(); } catch { /* ignore */ }
         }
         var until = Environment.TickCount64 + waitMs;
-        while (Environment.TickCount64 < until && IsRunning()) Thread.Sleep(150);
+        while (Environment.TickCount64 < until && IsRunning(exePath)) Thread.Sleep(150);
         foreach (var p in Process.GetProcessesByName("OpenCode"))
         {
+            if (exePath != null && !MatchesExe(p, exePath)) continue;
             try { p.Kill(true); } catch { /* ignore */ }
         }
         Thread.Sleep(500);
@@ -519,12 +680,12 @@ public sealed class OpenCodeApp
     public async Task<bool> EnableInjectionAsync(Action<string> log, CancellationToken ct,
         bool closeIfRunning = true)
     {
-        if (IsRunning())
+        if (IsRunning(ExePath))
         {
             if (closeIfRunning)
             {
                 log("Fermeture d'OpenCode…");
-                await Task.Run(() => CloseRunning(), ct);
+                await Task.Run(() => CloseRunning(7000, ExePath), ct);
             }
             else
             {
@@ -593,7 +754,7 @@ public sealed class OpenCodeApp
             log("Aucune sauvegarde à restaurer.");
             return false;
         }
-        if (IsRunning()) await Task.Run(() => CloseRunning(), ct);
+        if (IsRunning(ExePath)) await Task.Run(() => CloseRunning(7000, ExePath), ct);
         log("Restauration de app.asar d'origine…");
         await Task.Run(() => File.Copy(BackupPath, AsarPath, overwrite: true), ct);
         InvalidateIndex();
@@ -625,6 +786,11 @@ public sealed class OpenCodeApp
                 UseShellExecute = false,
             };
             psi.Environment[DebugPortEnvironmentVariable] = port.ToString(CultureInfo.InvariantCulture);
+            if (IsPortable && UserDataRoot.Length > 0)
+            {
+                Directory.CreateDirectory(UserDataRoot);
+                psi.Environment["OPENCODE_DESKTOP_TEST_ROOT"] = UserDataRoot;
+            }
             return Process.Start(psi);
         }
         catch (Exception ex)
@@ -648,9 +814,9 @@ public sealed class OpenCodeApp
     /// l'instance OpenCode en cours, puis au port déjà publié s'il est libre,
     /// sinon au premier port libre (les ports « fantômes » sont ignorés).
     /// </summary>
-    public static int ResolveDebugPort(int preferred, int attempts = 40)
+    public static int ResolveDebugPort(int preferred, string? userDataRoot = null, int attempts = 40)
     {
-        var active = ReadActiveDebugPort();
+        var active = ReadActiveDebugPort(userDataRoot);
         if (active > 0 && IsDebugPortAlive(active)) return active;
 
         var saved = SavedDebugPort();
@@ -720,13 +886,34 @@ public sealed class OpenCodeApp
     /// Port CDP réellement ouvert par l'instance OpenCode en cours, lu dans le
     /// fichier Chromium DevToolsActivePort (source de vérité).
     /// </summary>
-    public static int ReadActiveDebugPort()
+    public static int ReadActiveDebugPort(string? userDataRoot = null)
+    {
+        // Version portable : le profil est isolé sous <racine>\profile et le
+        // port est publié dans profile\session\DevToolsActivePort.
+        if (!string.IsNullOrWhiteSpace(userDataRoot))
+        {
+            foreach (var relative in new[]
+                     {
+                         Path.Combine("session", "DevToolsActivePort"),
+                         Path.Combine("desktop", "DevToolsActivePort"),
+                         "DevToolsActivePort",
+                     })
+            {
+                var port = ReadPortFile(Path.Combine(userDataRoot, relative));
+                if (port > 0) return port;
+            }
+        }
+
+        var file = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "ai.opencode.desktop", "DevToolsActivePort");
+        return ReadPortFile(file);
+    }
+
+    private static int ReadPortFile(string file)
     {
         try
         {
-            var file = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "ai.opencode.desktop", "DevToolsActivePort");
             if (!File.Exists(file)) return 0;
             var first = File.ReadLines(file).FirstOrDefault();
             return int.TryParse(first, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) &&

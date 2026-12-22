@@ -375,6 +375,23 @@
 
                             <!-- ===== onglet Système ===== -->
                             <StackPanel x:Name="SystemTab" Visibility="Collapsed">
+                                <TextBlock Text="INSTALLATION D'OPENCODE" Style="{StaticResource SectionTitle}"
+                                           Margin="0,0,0,8" />
+                                <TextBlock x:Name="OpenCodePathText" FontSize="11" Foreground="#c7cbe0"
+                                           TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Text="Aucune installation d'OpenCode détectée." />
+                                <TextBlock x:Name="OpenCodePathHint" FontSize="10.5" Foreground="#7d8298"
+                                           TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button x:Name="OpenCodePathChooseBtn" Style="{StaticResource ChipButton}"
+                                            Content="Choisir une installation…" Click="OpenCodePathChooseBtn_Click" />
+                                    <Button x:Name="OpenCodePathAutoBtn" Style="{StaticResource ChipButton}"
+                                            Content="Détection automatique" Click="OpenCodePathAutoBtn_Click" />
+                                </WrapPanel>
+                                <TextBlock Text="Choisis le lanceur ou l'exécutable de la version portable (par exemple OpenCode 2.2.7 Portable.exe) : le skin utilise alors son dossier app\ et son profil isolé profile\."
+                                           FontSize="10" Foreground="#6d7288" TextWrapping="Wrap"
+                                           Margin="0,0,0,14" />
+
                                 <TextBlock Text="INJECTION &amp; RACCOURCIS" Style="{StaticResource SectionTitle}"
                                            Margin="0,0,0,8" />
                                 <CheckBox x:Name="AutoEnableToggle" Style="{StaticResource DarkCheck}"

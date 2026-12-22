@@ -53,6 +53,9 @@ public sealed class SkinConfig : INotifyPropertyChanged
     private bool _openCodeIconEnabled;
     private string _openCodeIconName = "";
 
+    // ---- installation d'OpenCode (classique ou portable) ----
+    private string _openCodePath = "";
+
     public string Name { get => _name; set => Set(ref _name, value); }
     public SkinMode Mode { get => _mode; set => Set(ref _mode, value); }
 
@@ -162,6 +165,12 @@ public sealed class SkinConfig : INotifyPropertyChanged
     /// <summary>Nom du fichier choisi pour l'icône d'OpenCode (affiché dans les réglages).</summary>
     public string OpenCodeIconName { get => _openCodeIconName; set => Set(ref _openCodeIconName, value ?? ""); }
 
+    /// <summary>
+    /// Dossier d'OpenCode choisi manuellement (installation classique ou
+    /// portable). Vide = détection automatique.
+    /// </summary>
+    public string OpenCodePath { get => _openCodePath; set => Set(ref _openCodePath, value ?? ""); }
+
     [JsonIgnore]
     public bool HasWallpapers => Wallpapers.Count > 0;
 
@@ -214,6 +223,7 @@ public sealed class SkinConfig : INotifyPropertyChanged
         AutoStart = AutoStart,
         RemoteEnabled = RemoteEnabled, RemotePort = RemotePort, RemotePin = RemotePin,
         OpenCodeIconEnabled = OpenCodeIconEnabled, OpenCodeIconName = OpenCodeIconName,
+        OpenCodePath = OpenCodePath,
         ChanEnabled = ChanEnabled, ChanCharacter = ChanCharacter,
     };
 
@@ -253,6 +263,7 @@ public sealed class SkinConfig : INotifyPropertyChanged
         _remotePin = other.RemotePin;
         _openCodeIconEnabled = other.OpenCodeIconEnabled;
         _openCodeIconName = other.OpenCodeIconName;
+        _openCodePath = other.OpenCodePath;
         NotifyAll();
     }
 }
